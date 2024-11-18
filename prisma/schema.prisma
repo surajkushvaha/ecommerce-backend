@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  fname     String
+  lname     String?
+  email     String   @unique
+  role      Role     @default(USER)
+  password  String
+  address   String?
+  city      String?
+  country   String?
+  pincode   String?
+  createdAt DateTime @default(now()) // Automatically set when created
+  updatedAt DateTime @updatedAt // Automatically updated on every change
+}
+
+model Category {
+  id          String     @id @default(uuid())
+  name        String
+  description String?
+  parentId    String? // If a category has a parent category
+  parent      Category?  @relation("ParentCategory", fields: [parentId], references: [id])
+  children    Category[] @relation("ParentCategory")
+  products    Product[]
+  createdAt   DateTime   @default(now()) // Automatically set when created
+  updatedAt   DateTime   @updatedAt // Automatically updated on every change
+}
+
+model Product {
+  id           String    @id @default(uuid())
+  name         String
+  productImage String[] // Storing multiple product image URLs
+  weight       Float
+  price        Float
+  description  String
+  categoryId   String? // Category reference
+  category     Category? @relation(fields: [categoryId], references: [id])
+  createdAt    DateTime  @default(now()) // Automatically set when created
+  updatedAt    DateTime  @updatedAt // Automatically updated on every change
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model BlacklistedToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  createdAt DateTime @default(now()) // Automatically set when created
+  expiresAt DateTime?
+  updatedAt DateTime @updatedAt // Automatically updated on every change
+}
