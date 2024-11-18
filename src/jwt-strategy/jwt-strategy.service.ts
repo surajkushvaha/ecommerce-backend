@@ -4,8 +4,9 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt'
 
 interface JwtPayload {
-    sub: string;
+    id: string;
     email: string;
+    role: string;
 }
 
 @Injectable()
@@ -18,7 +19,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(payload: JwtPayload) {
-        console.error(payload);
-        return { sub: payload.sub, email: payload.email };
+        return { id: payload.id, email: payload.email, role: payload.role };
     }
 }

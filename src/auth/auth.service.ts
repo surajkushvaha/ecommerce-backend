@@ -37,27 +37,16 @@ export class AuthService {
                 return this.apiService.getBadRequestResponse('Invalid credentials');
             }
 
-            const payload = { email: userExist.email, sub: userExist.id };
+            const payload = { email: userExist.email, id: userExist.id , role: userExist.role };
             const expiration = userAuth.remember ? '1y' : '2h';
             return this.apiService.getSuccessResponse('Login Success', [
                 { access_token: this.jwtService.sign(payload, { expiresIn: expiration }) },
             ]);
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             return this.apiService.getErrorResponse();
         }
     }
-    // async refreshToken(token: string): Promise<ResponseDTO> {
-    //     try {
-    //         const payload = this.jwtService.verify(token);
-    //         return this.apiService.getSuccessResponse('Refreshed', [{ access_token: this.jwtService.sign({ username: payload.username, sub: payload.sub }) }])
-    //     } catch (error) {
-    //         if (error.name === 'TokenExpiredError') {
-    //             return this.apiService.getUnauthorizedResponse('Token has expired, please log in again.');
-    //         }
-    //         return this.apiService.getUnauthorizedResponse('Invalid token.');
-    //     }
-    // }
 
     async verifyUserToken(token: string): Promise<ResponseDTO> {
         try {
@@ -70,9 +59,24 @@ export class AuthService {
             }
 
             const payload = this.jwtService.verify(token);
-            return this.apiService.getSuccessResponse('Token verified', payload);
+            if (!payload) {
+                return this.apiService.getUnauthorizedResponse('Invalid token.');
+            }
+            const userDetail = await this.prisma.user.findUnique({
+                where: { id: payload.id },
+            })
+            const newPayload = {
+                fname: userDetail.fname,
+                lname: userDetail.lname,
+                address: userDetail.address,
+                city: userDetail.city,
+                country: userDetail.country,
+                pincode: userDetail.pincode,
+                createdAt: userDetail.createdAt,
+            }
+            return this.apiService.getSuccessResponse('Token verified', { ...payload, ...newPayload });
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             if (error.name === 'TokenExpiredError') {
                 return this.apiService.getUnauthorizedResponse('Token has expired, please log in again.');
             }
@@ -104,7 +108,7 @@ export class AuthService {
             });
             return this.apiService.getSuccessResponse('User created successfully', user);
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             return this.apiService.getErrorResponse();
         }
     }
@@ -141,7 +145,7 @@ export class AuthService {
 
             return this.apiService.getSuccessResponse('Password reset link sent');
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             return this.apiService.getErrorResponse();
         }
     }
@@ -165,7 +169,7 @@ export class AuthService {
 
             return this.apiService.getSuccessResponse('Password reset successfully');
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             return this.apiService.getErrorResponse();
         }
     }
@@ -188,7 +192,7 @@ export class AuthService {
 
             return this.apiService.getSuccessResponse('Logout Success');
         } catch (error) {
-            console.error(error);
+            this.logger.error(error);
             if (error.name === 'TokenExpiredError') {
                 return this.apiService.getUnauthorizedResponse('Token has expired, please log in again.');
             }

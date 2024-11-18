@@ -6,16 +6,19 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtStrategy } from 'src/jwt-strategy/jwt-strategy.service';
 import { ApiService } from 'src/global/services/api.service';
 import { MailService } from './../mail.service';
+import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
+import { PassportModule } from '@nestjs/passport';
 
 
 @Module({
     imports: [
+        PassportModule,
         JwtModule.register({
             secret: process.env.JWT_SECRET || 'default_secret',
             signOptions: { expiresIn: '2h' },
         }),
     ],
-    providers: [AuthService, JwtStrategy, PrismaService,ApiService,MailService],
+    providers: [AuthService, JwtStrategy, JwtAuthGuard, PrismaService, ApiService, MailService],
     controllers: [AuthController],
     exports: [AuthService],
 })
