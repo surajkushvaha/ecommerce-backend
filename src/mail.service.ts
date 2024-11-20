@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 import { env } from 'process';
+import { APP_CONSTANTS } from './global/constants/app.constant';
 
 @Injectable()
 export class MailService {
@@ -9,7 +10,7 @@ export class MailService {
     }
 
     async sendResetPasswordLink(to: string, resetToken: string) {
-        const resetLink = `http://your-app-url/reset-password?token=${resetToken}`;
+        const resetLink = `${env.APP_URL + APP_CONSTANTS.RESET_PASSWORD}?token=${resetToken}`;
 
         const msg = {
             to,

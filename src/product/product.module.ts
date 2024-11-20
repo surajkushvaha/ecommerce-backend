@@ -7,14 +7,15 @@ import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
 import { JwtStrategy } from 'src/jwt-strategy/jwt-strategy.service';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { env } from 'process';
 
 
 @Module({
     imports: [
         PassportModule,
         JwtModule.register({
-            secret: process.env.JWT_SECRET || 'default_secret',
-            signOptions: { expiresIn: '2h' },
+            secret: env.JWT_SECRET,
+            signOptions: { expiresIn: env.SHORT_EXPIRATION },
         }),],
     providers: [ProductService, PrismaService, ApiService, JwtStrategy, JwtAuthGuard],
     controllers: [ProductController],

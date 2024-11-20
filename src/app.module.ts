@@ -13,15 +13,17 @@ import { ProductModule } from './product/product.module';
 import { JwtAuthGuard } from './global/guard/jwt-auth.guard';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { env } from 'process';
+import { CategoryModule } from './category/category.module';
 
 
 @Module({
   imports: [ConfigModule.forRoot({
     isGlobal: true
-  }), AuthModule, ProductModule, PassportModule,
+  }), AuthModule, ProductModule, PassportModule,CategoryModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'default_secret',
-      signOptions: { expiresIn: '2h' },
+      secret: env.JWT_SECRET,
+      signOptions: { expiresIn: env.SHORT_EXPIRATION },
     }), JwtStrategyModule,
   ServeStaticModule.forRoot({
     rootPath: join(__dirname, '..', '..', 'uploads'),

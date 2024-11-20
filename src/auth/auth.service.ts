@@ -23,6 +23,7 @@ export class AuthService {
     ) { }
 
     async login(userAuth: UserAuth): Promise<ResponseDTO> {
+        this.logger.log('Entered login');
         try {
             const userExist = await this.prisma.user.findUnique({
                 where: { email: userAuth.email },
@@ -38,7 +39,7 @@ export class AuthService {
             }
 
             const payload = { email: userExist.email, id: userExist.id , role: userExist.role };
-            const expiration = userAuth.remember ? '1y' : '2h';
+            const expiration = userAuth.remember ? env.LONG_EXPIRATION : env.SHORT_EXPIRATION;
             return this.apiService.getSuccessResponse('Login Success', [
                 { access_token: this.jwtService.sign(payload, { expiresIn: expiration }) },
             ]);
@@ -49,6 +50,7 @@ export class AuthService {
     }
 
     async verifyUserToken(token: string): Promise<ResponseDTO> {
+        this.logger.log('Entered verifyUserToken');
         try {
             const blacklisted = await this.prisma.blacklistedToken.findUnique({
                 where: { token: token },
@@ -85,6 +87,7 @@ export class AuthService {
     }
 
     async createUser(createUserDTO: CreateUserDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered createUser');
         try {
             const userExist = await this.prisma.user.findUnique({
                 where: { email: createUserDTO.email },
@@ -114,6 +117,7 @@ export class AuthService {
     }
 
     async checkUserAvailability(checkAvailabilityDTO: CheckAvailabilityDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered checkUserAvailability');
         try {
             const userExist = await this.prisma.user.findUnique({
                 where: { email: checkAvailabilityDTO.email },
@@ -129,6 +133,7 @@ export class AuthService {
     }
 
     async sendPasswordResetLink(email: string): Promise<ResponseDTO> {
+        this.logger.log('Entered sendPasswordResetLink');
         try {
             const userExist = await this.prisma.user.findUnique({
                 where: { email: email },
@@ -139,7 +144,7 @@ export class AuthService {
             };
             const resetToken = this.jwtService.sign(
                 { userId: userExist.id },
-                { secret: env.JWT_SECRET, expiresIn: '1h' },
+                { secret: env.JWT_SECRET, expiresIn: env.RESET_PASSWORD_EXPIRATION },
             );
             await this.mailService.sendResetPasswordLink(userExist.email, resetToken);
 
@@ -151,6 +156,7 @@ export class AuthService {
     }
 
     async resetPassword(resetPasswordDTO: ResetPasswordDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered resetPassword');
         try {
             const payload = this.jwtService.verify(resetPasswordDTO.token);
             const userExist = await this.prisma.user.findUnique({
@@ -175,6 +181,7 @@ export class AuthService {
     }
 
     async logout(token: string): Promise<ResponseDTO> {
+        this.logger.log('Entered logout');
         try {
             const payload = this.jwtService.verify(token);
             if (!payload) {
@@ -203,6 +210,7 @@ export class AuthService {
     // Cleanup expired blacklisted tokens periodically
     @Cron('0 0 * * *')  // Runs at midnight every day
     async cleanupExpiredTokens() {
+        this.logger.log('Cleaning up expired blacklisted tokens...');
         try {
             const now = new Date();
 
@@ -220,4 +228,34 @@ export class AuthService {
             this.logger.error('Error cleaning up expired blacklisted tokens:', error);
         }
     }
+
+    async deleteUser(userId: string): Promise<ResponseDTO> {
+        try {
+            const user = await this.prisma.user.findUnique({ where: { id: userId } });
+
+            if (!user) {
+                return this.apiService.getFailureResponse('User not found');
+            }
+
+            await this.prisma.$transaction(async (prisma) => {
+                await prisma.cartItem.deleteMany({ where: { cart: { userId } } });
+                await prisma.cart.delete({ where: { userId } });
+
+                await prisma.review.deleteMany({ where: { userId } });
+
+                const orders = await prisma.order.findMany({ where: { userId } });
+                for (const order of orders) {
+                    await prisma.orderItem.deleteMany({ where: { orderId: order.id } });
+                }
+                await prisma.order.deleteMany({ where: { userId } });
+                await prisma.user.delete({ where: { id: userId } });
+            });
+
+            return this.apiService.getSuccessResponse('User deleted successfully');
+        } catch (error) {
+            this.logger.error('Error deleting user:', error);
+            return this.apiService.getErrorResponse();
+        }
+    }
+
 }

@@ -2,7 +2,7 @@ import { ApiService } from 'src/global/services/api.service';
 import { v4 as uuidv4 } from 'uuid';
 
 import { Injectable, Logger } from "@nestjs/common";
-import { ProductDTO } from "./dto/product.dto";
+import { CreateProductDTO, UpdateProductDTO } from "./dto/product.dto";
 import { ResponseDTO } from "src/global/interface/api.interface";
 import { join } from "path";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "fs";
@@ -12,7 +12,8 @@ import { PrismaService } from 'src/prisma/prisma.service';
 export class ProductService {
     private readonly logger = new Logger(ProductService.name);
     constructor(private apiService: ApiService, private readonly prisma: PrismaService) { }
-    async createProduct(createProductDTO: ProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
+    async createProduct(createProductDTO: CreateProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
+        this.logger.log('Enetered in createProduct Function')
         let fileUrls: string[] = [];
         try {
             if(files || files.length !== 0){          
@@ -105,7 +106,7 @@ export class ProductService {
     }
 
 
-    async updateProduct(id: string, updateProductDTO: ProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
+    async updateProduct(id: string, updateProductDTO: UpdateProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
         let fileUrls: string[] = [];
         try {
             if (files && files.length > 0) {
@@ -128,7 +129,6 @@ export class ProductService {
                 weight: updateProductDTO.weight || product.weight,
                 productImage: fileUrls.length > 0 ? fileUrls : product.productImage,
             };
-            console.log(updateProductDTO, 'updatedProductData');
             await this.prisma.product.update({
                 where: { id },
                 data: updatedProductData,
@@ -148,15 +148,22 @@ export class ProductService {
 
 
 
-    async deleteProduct(id: string): Promise<ResponseDTO> {
+    async deleteProduct(productId: string): Promise<ResponseDTO> {
         try {
-            const product = await this.prisma.product.findUnique({ where: { id } });
+            const product = await this.prisma.product.findUnique({ where: { id: productId } });
 
             if (!product) {
                 return this.apiService.getFailureResponse('Product not found');
             }
 
-            await this.prisma.product.delete({ where: { id } });
+            await this.prisma.$transaction(async (prisma) => {
+                await prisma.review.deleteMany({ where: { productId } });
+                await prisma.inventory.delete({ where: { productId } });
+                await prisma.cartItem.deleteMany({ where: { productId } });
+                await prisma.orderItem.deleteMany({ where: { productId } });
+                await prisma.product.delete({ where: { id: productId } });
+            });
+
             return this.apiService.getSuccessResponse('Product deleted successfully');
         } catch (error) {
             this.logger.error('Error deleting product:', error);

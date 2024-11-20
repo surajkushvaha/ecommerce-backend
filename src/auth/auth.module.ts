@@ -8,14 +8,15 @@ import { ApiService } from 'src/global/services/api.service';
 import { MailService } from './../mail.service';
 import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
 import { PassportModule } from '@nestjs/passport';
+import { env } from 'process';
 
 
 @Module({
     imports: [
         PassportModule,
         JwtModule.register({
-            secret: process.env.JWT_SECRET || 'default_secret',
-            signOptions: { expiresIn: '2h' },
+            secret: env.JWT_SECRET,
+            signOptions: { expiresIn: env.SHORT_EXPIRATION },
         }),
     ],
     providers: [AuthService, JwtStrategy, JwtAuthGuard, PrismaService, ApiService, MailService],

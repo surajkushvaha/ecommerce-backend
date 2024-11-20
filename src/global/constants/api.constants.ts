@@ -3,7 +3,7 @@ export const API_CONSTANTS = {
         BASE: '/auth',
         LOGIN: '/login',
         VERIFY_TOKEN: '/verify-token',
-        CREATE_USER: '/create-user',
+        CREATE_USER: '/signup',
         CHECK_AVAILABILITY: '/check-availability',
         RESET_PASSWORD: '/reset-password',
         FORGOT_PASSWORD: '/forgot-password',
