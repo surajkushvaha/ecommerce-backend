@@ -153,7 +153,7 @@ export class CategoryService {
             });
             this.logger.log('Getting subcategories');
             for (let category of mainCategories) {
-                category.subCategories = await this.getSubCategories(category.id);
+                category.children = await this.getSubCategories(category.id);
             }
             return this.apiService.getSuccessResponse('Success', mainCategories);
         } catch (error) {
@@ -167,7 +167,7 @@ export class CategoryService {
             where: { parentId, isDeleted: false },
         });
         for (let subCategory of subCategories) {
-            subCategory.subCategories = await this.getSubCategories(subCategory.id);
+            subCategory.children = await this.getSubCategories(subCategory.id);
         }
         return subCategories;
     }
@@ -182,7 +182,7 @@ export class CategoryService {
                 return this.apiService.getFailureResponse('Category not found');
             }
             const subCategories = await this.getSubCategories(category.id);
-            category.subCategories = subCategories;
+            category.children = subCategories;
 
             return this.apiService.getSuccessResponse('Success', category);
         } catch (error) {
