@@ -16,19 +16,17 @@ export class CategoryService {
     async createCategory(createCategoryDTO: CreateCategoryDTO): Promise<ResponseDTO> {
         this.logger.log('Entered in createCategory Function');
         try {
-            await this.prisma.category.create({
+            const parentCategory = await this.prisma.category.create({
                 data: {
                     name: createCategoryDTO.name,
                     description: createCategoryDTO.description,
                     parentId: createCategoryDTO.parentId || null,
                     isHidden: createCategoryDTO.isHidden || false,
-                    children: createCategoryDTO.children.length > 0 && {
-                        createMany: {
-                            data: await this.createChildCategories(createCategoryDTO.children, createCategoryDTO.parentId), // Handle nested children recursively
-                        },
-                    },
                 },
             });
+            if (createCategoryDTO.children && createCategoryDTO.children.length > 0) {
+                await this.createChildCategories(createCategoryDTO.children, parentCategory.id);
+            }
             return this.apiService.getSuccessResponse('Category created successfully');
         } catch (error) {
             this.logger.error('Error creating category:', error);
@@ -83,19 +81,21 @@ export class CategoryService {
         }
     }
 
-    private async createChildCategories(children: any[], parentId: string | null): Promise<any[]> {
-        const childData = [];
+    private async createChildCategories(children: any[], parentId: string): Promise<void> {
         for (const child of children) {
-            const childItem = {
-                name: child.name,
-                description: child.description,
-                parentId,
-                isHidden: child.isHidden || false,
-                children: child.children ? await this.createChildCategories(child.children, child.id) : [], // Recursively handle nested children
-            };
-            childData.push(childItem);
+            const childCategory = await this.prisma.category.create({
+                data: {
+                    name: child.name,
+                    description: child.description,
+                    parentId,
+                    isHidden: child.isHidden || false,
+                },
+            });
+
+            if (child.children && child.children.length > 0) {
+                await this.createChildCategories(child.children, childCategory.id);
+            }
         }
-        return childData;
     }
 
     private async updateOrCreateChildCategory(newChild: any, parentId: string, prisma: any) {
@@ -109,18 +109,19 @@ export class CategoryService {
                 },
             });
         } else {
-            await prisma.category.create({
+            const createdChild = await prisma.category.create({
                 data: {
                     name: newChild.name,
                     description: newChild.description,
-                    parentId,
+                    parentId, // Assign the correct parentId
                     isHidden: newChild.isHidden || false,
                 },
             });
-        }
-        if (newChild.children && newChild.children.length > 0) {
-            for (const child of newChild.children) {
-                await this.updateOrCreateChildCategory(child, newChild.id, prisma);
+
+            if (newChild.children && newChild.children.length > 0) {
+                for (const child of newChild.children) {
+                    await this.updateOrCreateChildCategory(child, createdChild.id, prisma); // Pass created child as parent
+                }
             }
         }
     }
