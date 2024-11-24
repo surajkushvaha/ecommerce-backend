@@ -12,6 +12,11 @@ export class CreateCategoryDTO {
     @IsOptional()
     description?: string;
 
+    @ApiProperty({ description: 'Whether the category is hidden', required: false })
+    @IsString()
+    @IsOptional()
+    isHidden: boolean;
+
     @ApiProperty({ description: 'Parent Category ID (if it is a subcategory)', required: false })
     @IsString()
     @IsOptional()
@@ -29,9 +34,13 @@ export class UpdateCategoryDTO {
     @IsOptional()
     description?: string;
 
+    @ApiProperty({ description: 'Whether the category is hidden', required: false })
+    @IsString()
+    @IsOptional()
+    isHidden?: boolean;
+
     @ApiProperty({ description: 'Parent Category ID (if it is a subcategory)', required: false })
     @IsString()
     @IsOptional()
     parentId?: string;
 }
-

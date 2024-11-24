@@ -1,5 +1,8 @@
 export const API_CONSTANTS = {
-    AUTH : {
+    DASHBOARD: {
+        BASE: '/dashboard',
+    },
+    AUTH: {
         BASE: '/auth',
         LOGIN: '/login',
         VERIFY_TOKEN: '/verify-token',
@@ -9,7 +12,7 @@ export const API_CONSTANTS = {
         FORGOT_PASSWORD: '/forgot-password',
         LOGOUT: '/logout',
     },
-    PRODUCT : {
+    PRODUCT: {
         BASE: '/product',
         CREATE_PRODUCT: '/create',
         GET_ALL_PRODUCTS: '/list',
@@ -18,8 +21,11 @@ export const API_CONSTANTS = {
         DELETE_PRODUCT: '/delete/:id',
         SEARCH_PRODUCT: '/search',
         GET_PRODUCTS_BY_CATEGORYID: '/category/:categoryId',
+        ADD_PRODUCT_REVIEW: '/review/',
+        UPDATE_PRODUCT_REVIEW: '/review/:id',
+        REMOVE_PRODUCT_REVIEW: '/remove-review/:id',
     },
-    CATEGORY : {
+    CATEGORY: {
         BASE: '/category',
         CREATE_CATEGORY: '/create',
         GET_ALL_CATEGORIES: '/list',
@@ -28,7 +34,7 @@ export const API_CONSTANTS = {
         DELETE_CATEGORY: '/delete/:id',
         SEARCH_CATEGORY: '/search'
     },
-    ORDER : {
+    ORDER: {
         BASE: '/order',
         CREATE_ORDER: '/create',
         GET_ALL_ORDERS: '/all',

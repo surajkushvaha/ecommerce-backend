@@ -43,7 +43,7 @@ export class CategoryController {
     }
 
 
-    @ApiOperation({ summary: 'Update a category by ID' })
+    @ApiOperation({ summary: 'Update a category by ID includes product and subcategories if available' })
     @ApiBearerAuth()
     @Roles('admin')
     @UseGuards(JwtAuthGuard, RoleGuard)

@@ -25,7 +25,7 @@ import { API_CONSTANTS } from 'src/global/constants/api.constants';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ProductService } from './product.service';
 import { Roles } from 'src/global/decorators/role.decorator';
-import { CreateProductDTO,UpdateProductDTO } from './dto/product.dto';
+import { AddProductReviewDTO, CreateProductDTO,UpdateProductDTO, UpdateProductReviewDTO } from './dto/product.dto';
 
 @ApiResponse({ status: 400, description: 'Bad Request' })
 @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -45,14 +45,11 @@ export class ProductController {
     @Post(API_CONSTANTS.PRODUCT.CREATE_PRODUCT)
     @HttpCode(HttpStatus.CREATED)
     @ApiResponse({ status: 201, description: 'Product created successfully' })
-    @ApiConsumes('multipart/form-data')
-    @UseInterceptors(FilesInterceptor('images', 10))
     async createProduct(
-        @Body() createProductDTO: CreateProductDTO,
-        @UploadedFiles() files: Express.Multer.File[],
+        @Body() createProductDTO: CreateProductDTO
     ): Promise<ResponseDTO> {
         this.logger.log('Entering createProduct');
-        return await this.productService.createProduct(createProductDTO, files);
+        return await this.productService.createProduct(createProductDTO);
     }
 
 
@@ -73,15 +70,12 @@ export class ProductController {
     @Patch(API_CONSTANTS.PRODUCT.UPDATE_PRODUCT)
     @ApiResponse({ status: 200, description: 'Product updated successfully' })
     @ApiResponse({ status: 404, description: 'Product Not Found' })
-    @ApiConsumes('multipart/form-data')
-    @UseInterceptors(FilesInterceptor('images', 10))
     async updateProduct(
         @Param('id') id: string,
-        @Body() updateProductDTO: UpdateProductDTO,
-        @UploadedFiles() files: Express.Multer.File[],
+        @Body() updateProductDTO: UpdateProductDTO
     ): Promise<ResponseDTO> {
         this.logger.log('Entering updateProduct');
-        return await this.productService.updateProduct(id, updateProductDTO, files);
+        return await this.productService.updateProduct(id, updateProductDTO);
     }
 
     @ApiOperation({ summary: 'Delete a product by ID' })
@@ -96,6 +90,46 @@ export class ProductController {
         return await this.productService.deleteProduct(id);
     }
 
+    @ApiOperation({summary: "add product review"})
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard,RoleGuard)
+    @Roles('user')
+    @Post(API_CONSTANTS.PRODUCT.ADD_PRODUCT_REVIEW)
+    @HttpCode(HttpStatus.CREATED)
+    @ApiResponse({status: 201,description:'Product review added successfully'})
+    @ApiResponse({status: 404,description:'Product Not Found'})
+    async addProductReview(@Body() addProductReviewDTO: AddProductReviewDTO):Promise<ResponseDTO>{
+        this.logger.log('Entering addProductReview');
+        return await this.productService.addProductReview(addProductReviewDTO);
+    }
+
+    @ApiOperation({ summary: "update product review" })
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard, RoleGuard)
+    @Roles('user')
+    @Patch(API_CONSTANTS.PRODUCT.UPDATE_PRODUCT_REVIEW)
+    @HttpCode(HttpStatus.CREATED)
+    @ApiResponse({ status: 201, description: 'Product review updated successfully' })
+    @ApiResponse({ status: 404, description: 'Product Not Found' })
+    async updateProductReview(@Param('id') id: string,@Body() updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
+        this.logger.log('Entering updateProductReview');
+        return await this.productService.updateProductReview(id,updateProductReviewDTO);
+    }
+
+    
+    @ApiOperation({ summary: "delete product review" })
+    @ApiBearerAuth()
+    @UseGuards(JwtAuthGuard, RoleGuard)
+    @Roles('user')
+    @Delete(API_CONSTANTS.PRODUCT.REMOVE_PRODUCT_REVIEW)
+    @HttpCode(HttpStatus.CREATED)
+    @ApiResponse({ status: 201, description: 'Product review deleted successfully' })
+    @ApiResponse({ status: 404, description: 'Product Not Found' })
+    async deleteProductReview(@Param('id') id: string): Promise<ResponseDTO> {
+        this.logger.log('Entering updateProductReview');
+        return await this.productService.deleteProductReview(id);
+    }
+
     @Get(API_CONSTANTS.PRODUCT.SEARCH_PRODUCT)
     @ApiOperation({ summary: 'Search products by query' })
     @ApiResponse({ status: 200, description: 'Products found' })
@@ -104,13 +138,6 @@ export class ProductController {
         return await this.productService.searchProduct(query);
     }
 
-    @Get(API_CONSTANTS.PRODUCT.GET_PRODUCT_BY_ID)
-    @ApiOperation({ summary: 'Get a product by ID' })
-    @ApiResponse({ status: 404, description: 'Product Not Found' })
-    async getProductById(@Param('id') id: string): Promise<ResponseDTO> {
-        this.logger.log('Entering getProductById');
-        return await this.productService.getProductById(id);
-    }
 
     @ApiOperation({ summary: 'Get products by category ID' })
     @Get(API_CONSTANTS.PRODUCT.GET_PRODUCTS_BY_CATEGORYID)
@@ -119,5 +146,13 @@ export class ProductController {
     async getProductsByCategoryId(@Param('categoryId') categoryId: string): Promise<ResponseDTO> {
         this.logger.log('Entering getProductsByCategoryId');
         return await this.productService.getProductsByCategoryId(categoryId);
+    }
+
+    @Get(API_CONSTANTS.PRODUCT.GET_PRODUCT_BY_ID)
+    @ApiOperation({ summary: 'Get a product by ID' })
+    @ApiResponse({ status: 404, description: 'Product Not Found' })
+    async getProductById(@Param('id') id: string): Promise<ResponseDTO> {
+        this.logger.log('Entering getProductById');
+        return await this.productService.getProductById(id);
     }
 }

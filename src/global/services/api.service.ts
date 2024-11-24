@@ -62,4 +62,6 @@ export class ApiService {
     decrypt(key: string, hash: string) {
         return bcrypt.compareSync(key, hash);
     }
+
+    
 }

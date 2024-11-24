@@ -2,7 +2,7 @@ import { ApiService } from 'src/global/services/api.service';
 import { v4 as uuidv4 } from 'uuid';
 
 import { Injectable, Logger } from "@nestjs/common";
-import { CreateProductDTO, UpdateProductDTO } from "./dto/product.dto";
+import { AddProductReviewDTO, CreateProductDTO, UpdateProductDTO, UpdateProductReviewDTO } from "./dto/product.dto";
 import { ResponseDTO } from "src/global/interface/api.interface";
 import { join } from "path";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "fs";
@@ -12,30 +12,41 @@ import { PrismaService } from 'src/prisma/prisma.service';
 export class ProductService {
     private readonly logger = new Logger(ProductService.name);
     constructor(private apiService: ApiService, private readonly prisma: PrismaService) { }
-    async createProduct(createProductDTO: CreateProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
-        this.logger.log('Enetered in createProduct Function')
-        let fileUrls: string[] = [];
+    async createProduct(createProductDTO: CreateProductDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered in createProduct Function');
         try {
-            if(files || files.length !== 0){          
-                fileUrls = await this.saveFiles(files);
-                if (fileUrls.length === 0) {
-                    return this.apiService.getFailureResponse('Failed to Save Files');
+            let salesData = createProductDTO.saleStartDate && createProductDTO.saleEndDate
+                ? {
+                    create: {
+                        quantity: createProductDTO.noOfSaleQuantity || 0,
+                        salePrice: createProductDTO.salePrice || 0,
+                        saleDate: createProductDTO.saleStartDate,
+                        saleEnd: createProductDTO.saleEndDate,
+                    }
                 }
-            }
-            await this.prisma.product.create({
+                : undefined;
+
+            const product = await this.prisma.product.create({
                 data: {
                     name: createProductDTO.name,
                     description: createProductDTO.description,
                     price: createProductDTO.price,
                     categoryId: createProductDTO.categoryId,
                     weight: createProductDTO.weight,
-                    productImage: fileUrls,
+                    productImage: createProductDTO.productImages || [],
+                    isHidden: createProductDTO.isHidden || false,
+                    inventory: {
+                        create: {
+                            stock: createProductDTO.stock || 0,
+                            lowStockThreshold: createProductDTO.lowStockThresold || 0,
+                        }
+                    },
+                    sales: salesData,
                 },
             });
             return this.apiService.getSuccessResponse('Product created successfully');
         } catch (error) {
             this.logger.error('Error creating product:', error);
-            this.cleanupFiles(fileUrls);
             return this.apiService.getErrorResponse();
         }
     }
@@ -43,7 +54,7 @@ export class ProductService {
     private async saveFiles(files: Express.Multer.File[]): Promise<string[]> {
         const fileUrls: string[] = [];
         try {
-            const uploadDir = join(__dirname, '..', '..','..','uploads', 'uploads');
+            const uploadDir = join(__dirname, '..', '..', '..', 'uploads', 'uploads');
             if (!existsSync(uploadDir)) {
                 mkdirSync(uploadDir);
             }
@@ -65,7 +76,7 @@ export class ProductService {
 
     private cleanupFiles(fileUrls: string[]): void {
         fileUrls.forEach(fileUrl => {
-            const filePath = join(__dirname, '..', '..', '..','uploads', 'uploads', fileUrl.replace('/uploads/', ''));
+            const filePath = join(__dirname, '..', '..', '..', 'uploads', 'uploads', fileUrl.replace('/uploads/', ''));
             if (existsSync(filePath)) {
                 unlinkSync(filePath);
             }
@@ -73,14 +84,18 @@ export class ProductService {
     }
     async getAllProducts(): Promise<ResponseDTO> {
         try {
-            const products: any = await this.prisma.product.findMany();
-            const productsWithCategories = await Promise.all(products.map(async product => {
-                const category = await this.prisma.category.findUnique({ where: { id: product.categoryId } });
-                product.category = category;
-                return product;
-            }));
+            const products: any = await this.prisma.product.findMany({
+                include: {
+                    category: true,
+                    inventory: true,
+                    reviews: true,
+                    sales: true,
+                },
+                where: { isDeleted: false },
+            });
 
-            return this.apiService.getSuccessResponse('Success', productsWithCategories);
+
+            return this.apiService.getSuccessResponse('Success', products);
         } catch (error) {
             this.logger.error('Error fetching all products:', error);
             return this.apiService.getErrorResponse();
@@ -91,12 +106,15 @@ export class ProductService {
 
     async getProductById(id: string): Promise<ResponseDTO> {
         try {
-            const product:any = await this.prisma.product.findUnique({ where: { id } });  
+            const product: any = await this.prisma.product.findUnique({ where: { id , isDeleted: false}, include: {
+                category: true,
+                inventory: true,
+                reviews: true,
+                sales: true
+            } });
             if (!product) {
                 return this.apiService.getFailureResponse('Product not found');
             }
-            const category = await this.prisma.category.findUnique({ where: { id: product.categoryId } });
-            product.category = category;
 
             return this.apiService.getSuccessResponse('Success', product);
         } catch (error) {
@@ -106,20 +124,23 @@ export class ProductService {
     }
 
 
-    async updateProduct(id: string, updateProductDTO: UpdateProductDTO, files: Express.Multer.File[]): Promise<ResponseDTO> {
-        let fileUrls: string[] = [];
+    async updateProduct(id: string, updateProductDTO: UpdateProductDTO): Promise<ResponseDTO> {
         try {
-            if (files && files.length > 0) {
-                fileUrls = await this.saveFiles(files);
-                if (fileUrls.length === 0) {
-                    return this.apiService.getFailureResponse('Failed to Save Files');
-                }
-            }
-
-            const product = await this.prisma.product.findUnique({ where: { id } });
+            const product = await this.prisma.product.findUnique({ where: { id }, include: { inventory: true, sales: true } });
             if (!product) {
                 return this.apiService.getFailureResponse('Product not found');
             }
+
+            let salesData = updateProductDTO.saleStartDate && updateProductDTO.saleEndDate
+                ? {
+                    update: {
+                        quantity: updateProductDTO.noOfSaleQuantity || product.sales.quantity,
+                        salePrice: updateProductDTO.salePrice || product.sales.salePrice,
+                        saleDate: updateProductDTO.saleStartDate || product.sales.saleDate,
+                        saleEnd: updateProductDTO.saleEndDate || product.sales.saleEnd
+                    }
+                }
+                : undefined;
 
             const updatedProductData = {
                 name: updateProductDTO.name || product.name,
@@ -127,21 +148,24 @@ export class ProductService {
                 price: updateProductDTO.price || product.price,
                 categoryId: updateProductDTO.categoryId || product.categoryId,
                 weight: updateProductDTO.weight || product.weight,
-                productImage: fileUrls.length > 0 ? fileUrls : product.productImage,
+                productImage: updateProductDTO.productImages || product.productImage,
+                isHidden: updateProductDTO.isHidden || product.isHidden,
+                inventory: {
+                    update: {
+                        stock: updateProductDTO.stock,
+                        lowStockThreshold: updateProductDTO.lowStockThresold || product.inventory.lowStockThreshold,
+                    }
+                },
+                sales: salesData
             };
             await this.prisma.product.update({
                 where: { id },
                 data: updatedProductData,
             });
 
-            if (fileUrls.length > 0) {
-                this.cleanupFiles(product.productImage);
-            }
-
             return this.apiService.getSuccessResponse('Product updated successfully');
         } catch (error) {
             this.logger.error('Error updating product:', error);
-            this.cleanupFiles(fileUrls);
             return this.apiService.getErrorResponse();
         }
     }
@@ -156,12 +180,9 @@ export class ProductService {
                 return this.apiService.getFailureResponse('Product not found');
             }
 
-            await this.prisma.$transaction(async (prisma) => {
-                await prisma.review.deleteMany({ where: { productId } });
-                await prisma.inventory.delete({ where: { productId } });
-                await prisma.cartItem.deleteMany({ where: { productId } });
-                await prisma.orderItem.deleteMany({ where: { productId } });
-                await prisma.product.delete({ where: { id: productId } });
+            await this.prisma.product.update({
+                where: { id: productId },
+                data: { isDeleted: true },
             });
 
             return this.apiService.getSuccessResponse('Product deleted successfully');
@@ -190,6 +211,11 @@ export class ProductService {
                             },
                         },
                     ],
+                    AND: [
+                        {
+                            isDeleted: false
+                        }
+                    ]
                 },
             });
 
@@ -203,7 +229,14 @@ export class ProductService {
 
     async getProductsByCategoryId(categoryId: string): Promise<ResponseDTO> {
         try {
-            const products = await this.prisma.product.findMany({ where: { categoryId } });
+            const products = await this.prisma.product.findMany({ where: { categoryId ,isDeleted: false },include: {
+                category: true,
+                inventory: true,
+                reviews: {
+                    where : { isDeleted: false }
+                },
+                sales: true
+            } });
 
             if (products.length === 0) {
                 return this.apiService.getFailureResponse('No products found in this category');
@@ -216,4 +249,47 @@ export class ProductService {
         }
     }
 
+    async addProductReview(addProductReview: AddProductReviewDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered addProductReview');
+        try {
+            const review = await this.prisma.review.findMany({ where: { productId: addProductReview.productId, userId: addProductReview.userId } });
+            if(review.length > 0){
+                return this.apiService.getFailureResponse('You have already reviewed this product');
+            }
+            await this.prisma.review.create({
+                data: {
+                    productId: addProductReview.productId,
+                    userId: addProductReview.userId,
+                    rating: addProductReview.rating,
+                    comment: addProductReview.comment
+                }
+            });
+            return this.apiService.getSuccessResponse('Review added successfully');
+        } catch (error) {
+            this.logger.error('Error adding product review:', error);
+            return this.apiService.getErrorResponse();
+        }
+    }
+
+    async updateProductReview(id: string , updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
+        this.logger.log('Entered updateProductReview');
+        try {
+            await this.prisma.review.update({ where: { id }, data: updateProductReviewDTO });
+            return this.apiService.getSuccessResponse('Review updated successfully');
+        } catch (error) {
+            this.logger.error('Error updating product review:', error);
+            return this.apiService.getErrorResponse();
+        }
+    }
+
+    async deleteProductReview(id: string): Promise<ResponseDTO> {
+        this.logger.log('Entered deleteProductReview');
+        try {
+            await this.prisma.review.update({ where: { id }, data: { isDeleted: true } });
+            return this.apiService.getSuccessResponse('Review deleted successfully');
+        } catch (error) {
+            this.logger.error('Error deleting product review:', error);
+            return this.apiService.getErrorResponse();
+        }
+    }
 }

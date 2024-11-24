@@ -20,18 +20,18 @@ import { CategoryModule } from './category/category.module';
 @Module({
   imports: [ConfigModule.forRoot({
     isGlobal: true
-  }), AuthModule, ProductModule, PassportModule,CategoryModule,
-    JwtModule.register({
-      secret: env.JWT_SECRET,
-      signOptions: { expiresIn: env.SHORT_EXPIRATION },
-    }), JwtStrategyModule,
+  }), AuthModule, CategoryModule, ProductModule, PassportModule,
+  JwtModule.register({
+    secret: env.JWT_SECRET,
+    signOptions: { expiresIn: env.SHORT_EXPIRATION },
+  }), JwtStrategyModule,
   ServeStaticModule.forRoot({
     rootPath: join(__dirname, '..', '..', 'uploads'),
     serveRoot: '/',
   })
   ],
   controllers: [AppController],
-  providers: [AppService, JwtStrategy,JwtAuthGuard, {
+  providers: [AppService, JwtStrategy, JwtAuthGuard, {
     provide: APP_GUARD,
     useClass: RoleGuard,
   },],
