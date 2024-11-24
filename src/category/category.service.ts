@@ -6,10 +6,15 @@ import { ApiService } from 'src/global/services/api.service';
 
 @Injectable()
 export class CategoryService {
-    private readonly logger = new Logger(CategoryService.name)
-    constructor(private apiService: ApiService, private readonly prisma: PrismaService) { }
+    private readonly logger = new Logger(CategoryService.name);
+
+    constructor(
+        private apiService: ApiService,
+        private readonly prisma: PrismaService
+    ) { }
+
     async createCategory(createCategoryDTO: CreateCategoryDTO): Promise<ResponseDTO> {
-        this.logger.log('Enetered in createCategory Function')
+        this.logger.log('Entered in createCategory Function');
         try {
             await this.prisma.category.create({
                 data: {
@@ -17,6 +22,16 @@ export class CategoryService {
                     description: createCategoryDTO.description,
                     parentId: createCategoryDTO.parentId || null,
                     isHidden: createCategoryDTO.isHidden || false,
+                    children: createCategoryDTO.children.length > 0 && {
+                        createMany: {
+                            data: createCategoryDTO.children.map((child) => ({
+                                name: child.name,
+                                description: child.description,
+                                parentId: child.parentId || null,
+                                isHidden: child.isHidden || false,
+                            })),
+                        },
+                    },
                 },
             });
             return this.apiService.getSuccessResponse('Category created successfully');
@@ -26,50 +41,101 @@ export class CategoryService {
         }
     }
 
-    async updateCategory(id: string, updateCategoryDTO: UpdateCategoryDTO): Promise<ResponseDTO> {
+    async updateCategory(updateCategoryDTO: UpdateCategoryDTO): Promise<ResponseDTO> {
         this.logger.log('Entered in updateCategory Function');
         try {
-            const category = await this.prisma.category.findUnique({ where: { id } });
+            const category = await this.prisma.category.findUnique({
+                where: { id: updateCategoryDTO.id },
+                include: { children: true },
+            });
+
             if (!category) {
-                return this.apiService.getFailureResponse('category not found');
+                return this.apiService.getFailureResponse('Category not found');
             }
 
+            const newChildren = updateCategoryDTO.children || [];
             const updatedCategoryData = {
                 name: updateCategoryDTO.name || category.name,
-                description: updateCategoryDTO.description || updateCategoryDTO.description,
-                parentId: updateCategoryDTO.parentId || updateCategoryDTO.parentId,
-                isHidden: updateCategoryDTO.isHidden || category.isHidden,
+                description: updateCategoryDTO.description || category.description,
+                parentId: updateCategoryDTO.parentId || category.parentId,
+                isHidden: updateCategoryDTO.isHidden !== undefined ? updateCategoryDTO.isHidden : category.isHidden,
             };
-            await this.prisma.$transaction(async (prisma) => {
-                const hideSubcategories = async (parentId: string) => {
-                    const subcategories = await prisma.category.findMany({
-                        where: { parentId },
-                    });
 
-                    for (const subcategory of subcategories) {
-                        await hideSubcategories(subcategory.id);
-                        await prisma.product.updateMany({ where: { categoryId: subcategory.id }, data: { isHidden: true } });
-                        await prisma.category.update({ where: { id: subcategory.id }, data: { isHidden: true } });
-                    }
-                };
-                if (updatedCategoryData.isHidden != category.isHidden) {
-                    await prisma.product.updateMany({ where: { categoryId: id }, data: { isHidden: updatedCategoryData.isHidden } });
-                    await hideSubcategories(id);
+            const isParentHiddenChanged = updatedCategoryData.isHidden !== category.isHidden;
+            await this.prisma.$transaction(async (prisma) => {
+                if (isParentHiddenChanged) {
+                    await prisma.product.updateMany({
+                        where: { categoryId: updateCategoryDTO.id },
+                        data: { isHidden: updatedCategoryData.isHidden },
+                    });
+                    await this.updateChildVisibility(updateCategoryDTO.id, updatedCategoryData.isHidden, prisma);
                 }
-                await prisma.category.update({ where: { id }, data: updatedCategoryData });
+                if (newChildren.length > 0) {
+                    for (const newChild of newChildren) {
+                        await this.updateOrCreateChildCategory(newChild, updateCategoryDTO.id, prisma);
+                    }
+                }
+                await prisma.category.update({
+                    where: { id: updateCategoryDTO.id },
+                    data: updatedCategoryData,
+                });
             });
-            return this.apiService.getSuccessResponse('category updated successfully');
+
+            return this.apiService.getSuccessResponse('Category updated successfully');
         } catch (error) {
             this.logger.error('Error updating category:', error);
             return this.apiService.getErrorResponse();
         }
     }
 
+    private async updateOrCreateChildCategory(newChild: any, parentId: string, prisma: any) {
+        if (newChild.id) {
+            await prisma.category.update({
+                where: { id: newChild.id },
+                data: {
+                    name: newChild.name,
+                    description: newChild.description,
+                    isHidden: newChild.isHidden || false,
+                },
+            });
+        } else {
+            await prisma.category.create({
+                data: {
+                    name: newChild.name,
+                    description: newChild.description,
+                    parentId,
+                    isHidden: newChild.isHidden || false,
+                },
+            });
+        }
+    }
+
+    private async updateChildVisibility(parentId: string, isHidden: boolean, prisma: any) {
+        const children = await prisma.category.findMany({
+            where: { parentId },
+        });
+
+        for (const child of children) {
+            await prisma.category.update({
+                where: { id: child.id },
+                data: { isHidden },
+            });
+            await this.updateChildVisibility(child.id, isHidden, prisma);
+        }
+
+        await prisma.product.updateMany({
+            where: { categoryId: parentId },
+            data: { isHidden },
+        });
+    }
+
     async getAllCategories(): Promise<ResponseDTO> {
         this.logger.log('Entered in getAllCategories Function');
         try {
-            const mainCategories: any = await this.prisma.category.findMany({ where: { parentId: null,isDeleted: false } });
-            this.logger.log("getting subcategories");
+            const mainCategories: any = await this.prisma.category.findMany({
+                where: { parentId: null, isDeleted: false },
+            });
+            this.logger.log('Getting subcategories');
             for (let category of mainCategories) {
                 category.subCategories = await this.getSubCategories(category.id);
             }
@@ -79,18 +145,23 @@ export class CategoryService {
             return this.apiService.getErrorResponse();
         }
     }
+    
     async getSubCategories(parentId: string | null): Promise<any[]> {
-        const subCategories: any = await this.prisma.category.findMany({ where: { parentId ,isDeleted: false} });
+        const subCategories: any = await this.prisma.category.findMany({
+            where: { parentId, isDeleted: false },
+        });
         for (let subCategory of subCategories) {
             subCategory.subCategories = await this.getSubCategories(subCategory.id);
         }
         return subCategories;
-    };
+    }
 
     async getCategoryById(id: string): Promise<ResponseDTO> {
         this.logger.log('Entered in getCategoryById Function');
         try {
-            const category: any = await this.prisma.category.findUnique({ where: { id ,isDeleted: false} });
+            const category: any = await this.prisma.category.findUnique({
+                where: { id, isDeleted: false },
+            });
             if (!category) {
                 return this.apiService.getFailureResponse('Category not found');
             }
@@ -106,7 +177,9 @@ export class CategoryService {
 
     async deleteCategory(categoryId: string): Promise<ResponseDTO> {
         try {
-            const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
+            const category = await this.prisma.category.findUnique({
+                where: { id: categoryId },
+            });
 
             if (!category) {
                 return this.apiService.getFailureResponse('Category not found');
@@ -120,13 +193,26 @@ export class CategoryService {
 
                     for (const subcategory of subcategories) {
                         await deleteSubcategories(subcategory.id);
-                        await prisma.product.updateMany({ where: { categoryId: subcategory.id }, data: { isDeleted: true } });
-                        await prisma.category.update({ where: { id: subcategory.id }, data: { isDeleted: true } });
+                        await prisma.product.updateMany({
+                            where: { categoryId: subcategory.id },
+                            data: { isDeleted: true },
+                        });
+                        await prisma.category.update({
+                            where: { id: subcategory.id },
+                            data: { isDeleted: true },
+                        });
                     }
                 };
+
                 await deleteSubcategories(categoryId);
-                await prisma.product.updateMany({ where: { categoryId: categoryId }, data: { isDeleted: true } });
-                await prisma.category.update({ where: { id: categoryId }, data: { isDeleted: true } });
+                await prisma.product.updateMany({
+                    where: { categoryId },
+                    data: { isDeleted: true },
+                });
+                await prisma.category.update({
+                    where: { id: categoryId },
+                    data: { isDeleted: true },
+                });
             });
 
             return this.apiService.getSuccessResponse('Category deleted successfully');
@@ -135,8 +221,6 @@ export class CategoryService {
             return this.apiService.getErrorResponse();
         }
     }
-
-
 
     async searchCategory(query: string): Promise<ResponseDTO> {
         try {
@@ -156,8 +240,8 @@ export class CategoryService {
                             },
                         },
                         {
-                            isDeleted: false
-                        }
+                            isDeleted: false,
+                        },
                     ],
                 },
             });

@@ -52,11 +52,10 @@ export class CategoryController {
     @ApiResponse({ status: 200, description: 'Category updated successfully' })
     @ApiResponse({ status: 404, description: 'Category not found' })
     async updateCategory(
-        @Param('id') id: string,
         @Body() updateCategoryDTO: UpdateCategoryDTO,
     ): Promise<ResponseDTO> {
         this.logger.log('Entering updateCategory');
-        return await this.categoryService.updateCategory(id, updateCategoryDTO,);
+        return await this.categoryService.updateCategory(updateCategoryDTO,);
     }
 
     @ApiOperation({ summary: 'Delete a category by ID' })

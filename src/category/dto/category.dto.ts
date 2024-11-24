@@ -21,9 +21,20 @@ export class CreateCategoryDTO {
     @IsString()
     @IsOptional()
     parentId?: string;
+
+
+    @ApiProperty({ description: 'Subcategories of the category', required: true })
+    @IsString()
+    @IsOptional()
+    children?: CreateCategoryDTO[];
 }
 
 export class UpdateCategoryDTO {
+    @ApiProperty({ description: 'ID of the category' })
+    @IsString()
+    @IsNotEmpty()
+    id: string;
+    
     @ApiProperty({ description: 'Name of the category', required: false })
     @IsString()
     @IsOptional()
@@ -43,4 +54,9 @@ export class UpdateCategoryDTO {
     @IsString()
     @IsOptional()
     parentId?: string;
+
+    @ApiProperty({ description: 'Subcategories of the category', required: true })
+    @IsString()
+    @IsOptional()
+    children: UpdateCategoryDTO[];
 }

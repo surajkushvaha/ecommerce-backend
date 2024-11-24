@@ -30,7 +30,7 @@ export const API_CONSTANTS = {
         CREATE_CATEGORY: '/create',
         GET_ALL_CATEGORIES: '/list',
         GET_CATEGORY_BY_ID: '/:id',
-        UPDATE_CATEGORY: '/update/:id',
+        UPDATE_CATEGORY: '/update/',
         DELETE_CATEGORY: '/delete/:id',
         SEARCH_CATEGORY: '/search'
     },
