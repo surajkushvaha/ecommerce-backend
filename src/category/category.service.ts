@@ -24,12 +24,7 @@ export class CategoryService {
                     isHidden: createCategoryDTO.isHidden || false,
                     children: createCategoryDTO.children.length > 0 && {
                         createMany: {
-                            data: createCategoryDTO.children.map((child) => ({
-                                name: child.name,
-                                description: child.description,
-                                parentId: child.parentId || null,
-                                isHidden: child.isHidden || false,
-                            })),
+                            data: await this.createChildCategories(createCategoryDTO.children, createCategoryDTO.parentId), // Handle nested children recursively
                         },
                     },
                 },
@@ -72,7 +67,7 @@ export class CategoryService {
                 }
                 if (newChildren.length > 0) {
                     for (const newChild of newChildren) {
-                        await this.updateOrCreateChildCategory(newChild, updateCategoryDTO.id, prisma);
+                        await this.updateOrCreateChildCategory(newChild, updateCategoryDTO.id, prisma); // Handle new and existing children
                     }
                 }
                 await prisma.category.update({
@@ -86,6 +81,21 @@ export class CategoryService {
             this.logger.error('Error updating category:', error);
             return this.apiService.getErrorResponse();
         }
+    }
+
+    private async createChildCategories(children: any[], parentId: string | null): Promise<any[]> {
+        const childData = [];
+        for (const child of children) {
+            const childItem = {
+                name: child.name,
+                description: child.description,
+                parentId,
+                isHidden: child.isHidden || false,
+                children: child.children ? await this.createChildCategories(child.children, child.id) : [], // Recursively handle nested children
+            };
+            childData.push(childItem);
+        }
+        return childData;
     }
 
     private async updateOrCreateChildCategory(newChild: any, parentId: string, prisma: any) {
@@ -107,6 +117,11 @@ export class CategoryService {
                     isHidden: newChild.isHidden || false,
                 },
             });
+        }
+        if (newChild.children && newChild.children.length > 0) {
+            for (const child of newChild.children) {
+                await this.updateOrCreateChildCategory(child, newChild.id, prisma);
+            }
         }
     }
 
@@ -145,7 +160,7 @@ export class CategoryService {
             return this.apiService.getErrorResponse();
         }
     }
-    
+
     async getSubCategories(parentId: string | null): Promise<any[]> {
         const subCategories: any = await this.prisma.category.findMany({
             where: { parentId, isDeleted: false },
