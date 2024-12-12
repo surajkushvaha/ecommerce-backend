@@ -70,13 +70,11 @@ export class AuthService {
                     cart: {
                         include: {
                             items: true,
-                            _count: true
                         }
                     },
                     orders: {
                         include: {
                             orderItems: true,
-                            _count: true,
                         }
                     },
                     reviews: true
@@ -90,6 +88,9 @@ export class AuthService {
                 country: userDetail.country,
                 pincode: userDetail.pincode,
                 createdAt: userDetail.createdAt,
+                cart: userDetail.cart,
+                orders: userDetail.orders,
+                reviews: userDetail.reviews
             }
             return this.apiService.getSuccessResponse('Token verified', { ...payload, ...newPayload });
         } catch (error) {
