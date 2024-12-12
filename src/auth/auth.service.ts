@@ -38,7 +38,7 @@ export class AuthService {
                 return this.apiService.getBadRequestResponse('Invalid credentials');
             }
 
-            const payload = { email: userExist.email, id: userExist.id , role: userExist.role };
+            const payload = { email: userExist.email, id: userExist.id, role: userExist.role };
             const expiration = userAuth.remember ? env.LONG_EXPIRATION : env.SHORT_EXPIRATION;
             return this.apiService.getSuccessResponse('Login Success', [
                 { access_token: this.jwtService.sign(payload, { expiresIn: expiration }) },
@@ -66,6 +66,21 @@ export class AuthService {
             }
             const userDetail = await this.prisma.user.findUnique({
                 where: { id: payload.id },
+                include: {
+                    cart: {
+                        include: {
+                            items: true,
+                            _count: true
+                        }
+                    },
+                    orders: {
+                        include: {
+                            orderItems: true,
+                            _count: true,
+                        }
+                    },
+                    reviews: true
+                }
             })
             const newPayload = {
                 fname: userDetail.fname,
@@ -107,7 +122,11 @@ export class AuthService {
                     city: createUserDTO.city,
                     country: createUserDTO.country,
                     pincode: createUserDTO.pincode,
+                    cart: {
+                        create: true
+                    }
                 },
+
             });
             return this.apiService.getSuccessResponse('User created successfully', user);
         } catch (error) {

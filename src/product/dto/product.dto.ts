@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import { IsString, IsNumber, IsOptional, IsNotEmpty, IsBoolean, isNumber } from 'class-validator';
 export class CreateProductDTO {
     @ApiProperty({ description: 'Name of the product' })
@@ -21,13 +20,6 @@ export class CreateProductDTO {
     @IsString()
     @IsNotEmpty()
     categoryId: string;
-
-    @ApiProperty({
-        description: 'Base64 string or direct url of image if you want to save images of the product',
-        type: 'string',
-    })
-    @IsOptional()
-    productImages?: string[];
 
     @ApiProperty({ description: 'Is Product Hidden', required: false })
     @IsBoolean()
@@ -89,12 +81,6 @@ export class UpdateProductDTO {
     @IsOptional()
     categoryId?: string;
 
-    @ApiProperty({
-        description: 'Base64 images of the product',
-        type: 'string',
-    })
-    @IsOptional()
-    productImages?: string[];
 
     @ApiProperty({ description: 'Is Product Hidden', required: false })
     @IsBoolean()
@@ -170,9 +156,29 @@ export class UpdateProductReviewDTO {
     @IsString()
     @IsOptional()
     review: string;
-    
+
     @ApiProperty({ description: 'Rating' })
     @IsNumber()
     @IsOptional()
     rating: number;
+}
+
+export class addUpdateProductImageDTO {
+    @ApiProperty({ description: 'Product Id' })
+    @IsString()
+    @IsOptional()
+    productId?: string;
+
+    @ApiProperty({ description: 'Product Image Details' })
+    @IsString()
+    @IsOptional()
+    extra?: string;
+
+    @ApiProperty({
+        description: 'Product Image',
+        type: 'string',
+        format: 'binary',
+        required: false,
+    })
+    readonly file?: Express.Multer.File
 }

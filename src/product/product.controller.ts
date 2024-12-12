@@ -1,3 +1,4 @@
+import { APP_CONSTANTS } from './../global/constants/app.constant';
 import {
     Controller,
     Post,
@@ -5,7 +6,6 @@ import {
     UseGuards,
     UsePipes,
     ValidationPipe,
-    UploadedFiles,
     Request,
     HttpCode,
     HttpStatus,
@@ -16,16 +16,20 @@ import {
     Query,
     UseInterceptors,
     Logger,
+    UploadedFile,
+    ParseFilePipeBuilder,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
 import { RoleGuard } from 'src/global/guard/role.guard';
 import { ResponseDTO } from 'src/global/interface/api.interface';
 import { API_CONSTANTS } from 'src/global/constants/api.constants';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ProductService } from './product.service';
 import { Roles } from 'src/global/decorators/role.decorator';
-import { AddProductReviewDTO, CreateProductDTO,UpdateProductDTO, UpdateProductReviewDTO } from './dto/product.dto';
+import { AddProductReviewDTO, addUpdateProductImageDTO, CreateProductDTO, UpdateProductDTO, UpdateProductReviewDTO } from './dto/product.dto';
+import { FileSizeValidationPipe } from 'src/global/pipes/fileSizeValidationPipe.pipe';
+import { FileTypeValidatorPipe } from 'src/global/pipes/fileTyprValidationPipe.pipe';
 
 @ApiResponse({ status: 400, description: 'Bad Request' })
 @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -53,6 +57,43 @@ export class ProductController {
     }
 
 
+    @ApiOperation({ summary: 'Add/Update product images' })
+    @ApiBearerAuth()
+    @Roles('admin')
+    @UseGuards(JwtAuthGuard, RoleGuard)
+    @UsePipes(new ValidationPipe({ transform: true }))
+    @ApiConsumes('multipart/form-data')
+    @UseInterceptors(FileInterceptor('file'))
+    @Post(API_CONSTANTS.PRODUCT.PRODUCT_IMAGE)
+    @HttpCode(HttpStatus.CREATED)
+    @ApiResponse({ status: 201, description: 'Product image added successfully' })
+    async addProductImage(
+        @Body() body: addUpdateProductImageDTO,
+        @UploadedFile(
+            new ParseFilePipeBuilder()
+                .addValidator(
+                    new FileTypeValidatorPipe({
+                        fileType: APP_CONSTANTS.VALID_UPLOADS_MIME_TYPES,
+                    }),
+                )
+                .addMaxSizeValidator({ maxSize: APP_CONSTANTS.MAX_PROFILE_PICTURE_SIZE_IN_BYTES })
+                .build({ errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY }),
+        ) file: Express.Multer.File
+    ): Promise<ResponseDTO> {
+        this.logger.log('Entering addProductImage');
+        return await this.productService.saveImages(file, body);
+    }
+
+    @ApiOperation({ summary: 'delete product image' })
+    @ApiBearerAuth()
+    @Roles('admin')
+    @UseGuards(JwtAuthGuard, RoleGuard)
+    @Delete(API_CONSTANTS.PRODUCT.DELETE_PRODUCT_IMAGE)
+    @HttpCode(HttpStatus.OK)
+    @ApiResponse({ status: 200, description: 'Product image deleted successfully' })
+    async deleteProductImage(@Param('id') id: string): Promise<ResponseDTO> {
+        return this.productService.deleteImage(id);
+    }
 
     @ApiOperation({ summary: 'Get all products' })
     @Get(API_CONSTANTS.PRODUCT.GET_ALL_PRODUCTS)
@@ -90,15 +131,15 @@ export class ProductController {
         return await this.productService.deleteProduct(id);
     }
 
-    @ApiOperation({summary: "add product review"})
+    @ApiOperation({ summary: "add product review" })
     @ApiBearerAuth()
-    @UseGuards(JwtAuthGuard,RoleGuard)
+    @UseGuards(JwtAuthGuard, RoleGuard)
     @Roles('user')
     @Post(API_CONSTANTS.PRODUCT.ADD_PRODUCT_REVIEW)
     @HttpCode(HttpStatus.CREATED)
-    @ApiResponse({status: 201,description:'Product review added successfully'})
-    @ApiResponse({status: 404,description:'Product Not Found'})
-    async addProductReview(@Body() addProductReviewDTO: AddProductReviewDTO):Promise<ResponseDTO>{
+    @ApiResponse({ status: 201, description: 'Product review added successfully' })
+    @ApiResponse({ status: 404, description: 'Product Not Found' })
+    async addProductReview(@Body() addProductReviewDTO: AddProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entering addProductReview');
         return await this.productService.addProductReview(addProductReviewDTO);
     }
@@ -111,12 +152,12 @@ export class ProductController {
     @HttpCode(HttpStatus.CREATED)
     @ApiResponse({ status: 201, description: 'Product review updated successfully' })
     @ApiResponse({ status: 404, description: 'Product Not Found' })
-    async updateProductReview(@Param('id') id: string,@Body() updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
+    async updateProductReview(@Param('id') id: string, @Body() updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entering updateProductReview');
-        return await this.productService.updateProductReview(id,updateProductReviewDTO);
+        return await this.productService.updateProductReview(id, updateProductReviewDTO);
     }
 
-    
+
     @ApiOperation({ summary: "delete product review" })
     @ApiBearerAuth()
     @UseGuards(JwtAuthGuard, RoleGuard)

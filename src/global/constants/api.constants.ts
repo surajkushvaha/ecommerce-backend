@@ -14,6 +14,8 @@ export const API_CONSTANTS = {
     },
     PRODUCT: {
         BASE: '/product',
+        PRODUCT_IMAGE: '/image',
+        DELETE_PRODUCT_IMAGE: '/image/:id',
         CREATE_PRODUCT: '/create',
         GET_ALL_PRODUCTS: '/list',
         GET_PRODUCT_BY_ID: '/:id',
@@ -34,13 +36,16 @@ export const API_CONSTANTS = {
         DELETE_CATEGORY: '/delete/:id',
         SEARCH_CATEGORY: '/search'
     },
+    CART: {
+        BASE: '/cart',
+        UPDATE_CART: '/update',
+    },
     ORDER: {
         BASE: '/order',
         CREATE_ORDER: '/create',
         GET_ALL_ORDERS: '/all',
         GET_ORDER_BY_ID: '/get-by-id',
         UPDATE_ORDER: '/update',
-        DELETE_ORDER: '/delete',
         GET_ORDERS_BY_USERID: '/get-by-userid',
         GET_ORDERS_BY_STATUS: '/get-by-status',
         GET_ORDERS_BY_CATEGORY: '/get-orders-by-category',

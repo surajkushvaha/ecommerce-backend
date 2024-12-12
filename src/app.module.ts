@@ -26,7 +26,7 @@ import { CategoryModule } from './category/category.module';
     signOptions: { expiresIn: env.SHORT_EXPIRATION },
   }), JwtStrategyModule,
   ServeStaticModule.forRoot({
-    rootPath: join(__dirname, '..', '..', 'uploads'),
+    rootPath: join(__dirname, '..', '..', 'assets'),
     serveRoot: '/',
   })
   ],

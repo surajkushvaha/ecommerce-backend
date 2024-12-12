@@ -60,10 +60,6 @@ async function main() {
     const product = await prisma.product.create({
         data: {
             name: 'SuperPhone X',
-            productImage: [
-                'https://example.com/image1.jpg',
-                'https://example.com/image2.jpg',
-            ],
             weight: 0.5,
             price: 999.99,
             description: 'A top-notch smartphone with amazing features.',
@@ -75,7 +71,6 @@ async function main() {
     const product2 = await prisma.product.create({
         data: {
             name: 'MegaLaptop Pro',
-            productImage: ['https://example.com/laptop.jpg'],
             weight: 2.5,
             price: 1999.99,
             description: 'High-performance laptop for professionals.',
