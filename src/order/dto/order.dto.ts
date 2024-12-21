@@ -1,24 +1,20 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { OrderStatus } from "@prisma/client";
 import { IsNotEmpty, IsString } from "class-validator";
 
-export class CreateOrderDTO {
-    @ApiProperty({ description: 'User ID who placed the order' })
-    @IsString()
-    @IsNotEmpty()
-    userId: string;
-
+export class CreateUpdateOrderDTO {
     @ApiProperty({ description: 'Total amount of the order' })
     totalAmount: number;
 
     @ApiProperty({ description: 'Order status' })
     @IsString()
     @IsNotEmpty()
-    status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED';
+    status: OrderStatus;
 
     @ApiProperty({ description: 'Order items' })
-    items: CreateOrderItemDTO[];
+    items: CreateUpdateOrderItemDTO[];
 }
-export class CreateOrderItemDTO {
+export class CreateUpdateOrderItemDTO {
     @ApiProperty({ description: 'Product ID of the item' })
     @IsString()
     @IsNotEmpty()
@@ -29,4 +25,12 @@ export class CreateOrderItemDTO {
 
     @ApiProperty({ description: 'Price of the item' })
     price: number;
+}
+
+export class OrderDTO {
+    @ApiProperty({ description: 'Order ID' })
+    orderId: string;
+
+    @ApiProperty({ description: 'order status' })
+    status: OrderStatus;
 }

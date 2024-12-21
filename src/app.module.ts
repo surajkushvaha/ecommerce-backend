@@ -15,12 +15,16 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { env } from 'process';
 import { CategoryModule } from './category/category.module';
+import { PaymentModule } from './payment/payment.module';
+import { CartModule } from './cart/cart.module';
+import { OrderModule } from './order/order.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 
 @Module({
   imports: [ConfigModule.forRoot({
     isGlobal: true
-  }), AuthModule, CategoryModule, ProductModule, PassportModule,
+  }), AuthModule, CategoryModule, ProductModule, PaymentModule, CartModule, OrderModule, DashboardModule, PassportModule,
   JwtModule.register({
     secret: env.JWT_SECRET,
     signOptions: { expiresIn: env.SHORT_EXPIRATION },

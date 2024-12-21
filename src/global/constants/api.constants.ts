@@ -1,6 +1,9 @@
 export const API_CONSTANTS = {
     DASHBOARD: {
         BASE: '/dashboard',
+        SALES_BY_TIME: '/sales-by-time',
+        SALES_BY_MONTH: '/sales-by-month',
+        SALES_BY_YEAR: '/sales-by-year',
     },
     AUTH: {
         BASE: '/auth',
@@ -39,13 +42,17 @@ export const API_CONSTANTS = {
     CART: {
         BASE: '/cart',
         UPDATE_CART: '/update',
+        GET_CART: '/get',
+        CLEAR_CART: '/clear',
     },
     ORDER: {
         BASE: '/order',
         CREATE_ORDER: '/create',
         GET_ALL_ORDERS: '/all',
         GET_ORDER_BY_ID: '/get-by-id',
-        UPDATE_ORDER: '/update',
+        UPDATE_ORDER: '/update-status',
+        GET_ORDERS_HISTORY: '/history',
+        SEARCH_ORDER: '/search',
         GET_ORDERS_BY_USERID: '/get-by-userid',
         GET_ORDERS_BY_STATUS: '/get-by-status',
         GET_ORDERS_BY_CATEGORY: '/get-orders-by-category',
@@ -62,4 +69,9 @@ export const API_CONSTANTS = {
         GET_ORDERS_BY_DELIVERY_STATE: '/get-orders-by-delivery-state',
         GET_ORDERS_HISTORY_BY_USERID: '/get-orders-history-by-user-id'
     },
+    PAYMENT: {
+        BASE: '/payment',
+        CREATE_PAYMENT: '/create',
+        GET_PAYMENT_BY_ORDERID: '/get-by-orderid',
+    }
 }

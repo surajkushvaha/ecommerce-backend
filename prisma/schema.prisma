@@ -17,6 +17,7 @@ model User {
   password  String
   address   String?
   city      String?
+  state     String?
   country   String?
   pincode   String?
   orders    Order[]
