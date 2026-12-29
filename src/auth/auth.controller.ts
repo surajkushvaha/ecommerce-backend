@@ -2,13 +2,13 @@ import { Controller, Post, Request, UseGuards, Get, Body, UsePipes, ValidationPi
 import { AuthService } from './auth.service';
 import { ApiBearerAuth, ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserAuth } from './dto/userAuth.dto';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { ResponseDTO } from 'src/global/interface/api.interface';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { ResponseDTO } from '../global/interface/api.interface';
 import { CreateUserDTO } from './dto/create-user.dto';
 import { ResetPasswordDTO } from './dto/reset-password.dto';
 import { ForgotPasswordDTO } from './dto/forgot-password.dto';
 import { CheckAvailabilityDTO } from './dto/check-availability.dto';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
+import { API_CONSTANTS } from '../global/constants/api.constants';
 
 @ApiResponse({ status: 200, description: 'Success' })
 @ApiResponse({ status: 400, description: 'Bad Request' })

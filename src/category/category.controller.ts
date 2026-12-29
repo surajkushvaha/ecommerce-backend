@@ -1,11 +1,11 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, UseGuards, UsePipes, ValidationPipe, HttpCode, HttpStatus, Query, Logger } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { RoleGuard } from 'src/global/guard/role.guard';
-import { ResponseDTO } from 'src/global/interface/api.interface';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { RoleGuard } from '../global/guard/role.guard';
+import { ResponseDTO } from '../global/interface/api.interface';
 import { CategoryService } from './category.service';
-import { Roles } from 'src/global/decorators/role.decorator';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
+import { Roles } from '../global/decorators/role.decorator';
+import { API_CONSTANTS } from '../global/constants/api.constants';
 import { CreateCategoryDTO, UpdateCategoryDTO } from './dto/category.dto';
 
 @ApiResponse({ status: 400, description: 'Bad Request' })

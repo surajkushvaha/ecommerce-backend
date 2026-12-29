@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import * as sgMail from '@sendgrid/mail';
+import sgMail from '@sendgrid/mail';
 import { env } from 'process';
 import { APP_CONSTANTS } from './global/constants/app.constant';
 

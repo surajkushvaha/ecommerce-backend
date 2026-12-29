@@ -1,16 +1,30 @@
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { env } from 'process';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
+});
+
+function required(name: string): string {
+    const value = env[name];
+    if (!value) throw new Error(`Set ${name} before running the seed`);
+    return value;
+}
 
 async function main() {
-    const hashedAdminPassword = bcrypt.hashSync(env.ADMIN_PASSWORD || 'admin@123', 10);
+    const adminEmail = required('ADMIN_EMAIL');
+    const adminPassword = required('ADMIN_PASSWORD');
+    const userPassword = required('SEED_USER_PASSWORD');
+
+    const hashedAdminPassword = bcrypt.hashSync(adminPassword, 10);
     const adminUser = await prisma.user.upsert({
-        where: { email: env.ADMIN_EMAIL },
+        where: { email: adminEmail },
         update: {},
         create: {
-            email: env.ADMIN_EMAIL,
+            email: adminEmail,
             password: hashedAdminPassword,
             fname: 'Admin',
             lname: 'User',
@@ -21,9 +35,9 @@ async function main() {
             pincode: '000000',
         },
     });
-    console.log('Admin user created:', adminUser);
+    console.log('Admin user created:', adminUser.id);
 
-    const hashedUserPassword = bcrypt.hashSync('user@123', 10);
+    const hashedUserPassword = bcrypt.hashSync(userPassword, 10);
     const user = await prisma.user.upsert({
         where: { email: 'user@yopmail.com' },
         update: {},
@@ -39,7 +53,7 @@ async function main() {
             pincode: '123456',
         },
     });
-    console.log('User created or already exists:', user);
+    console.log('User created or already exists:', user.id);
 
     const parentCategory = await prisma.category.create({
         data: {

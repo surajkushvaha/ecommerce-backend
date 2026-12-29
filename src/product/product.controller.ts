@@ -20,16 +20,16 @@ import {
     ParseFilePipeBuilder,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { RoleGuard } from 'src/global/guard/role.guard';
-import { ResponseDTO } from 'src/global/interface/api.interface';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { RoleGuard } from '../global/guard/role.guard';
+import { ResponseDTO } from '../global/interface/api.interface';
+import { API_CONSTANTS } from '../global/constants/api.constants';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ProductService } from './product.service';
-import { Roles } from 'src/global/decorators/role.decorator';
+import { Roles } from '../global/decorators/role.decorator';
 import { AddProductReviewDTO, addUpdateProductImageDTO, CreateProductDTO, UpdateProductDTO, UpdateProductReviewDTO } from './dto/product.dto';
-import { FileSizeValidationPipe } from 'src/global/pipes/fileSizeValidationPipe.pipe';
-import { FileTypeValidatorPipe } from 'src/global/pipes/fileTyprValidationPipe.pipe';
+import { FileSizeValidationPipe } from '../global/pipes/fileSizeValidationPipe.pipe';
+import { FileTypeValidatorPipe } from '../global/pipes/fileTyprValidationPipe.pipe';
 
 @ApiResponse({ status: 400, description: 'Bad Request' })
 @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -136,12 +136,13 @@ export class ProductController {
     @UseGuards(JwtAuthGuard, RoleGuard)
     @Roles('user')
     @Post(API_CONSTANTS.PRODUCT.ADD_PRODUCT_REVIEW)
+    @UsePipes(new ValidationPipe({ transform: true }))
     @HttpCode(HttpStatus.CREATED)
     @ApiResponse({ status: 201, description: 'Product review added successfully' })
     @ApiResponse({ status: 404, description: 'Product Not Found' })
-    async addProductReview(@Body() addProductReviewDTO: AddProductReviewDTO): Promise<ResponseDTO> {
+    async addProductReview(@Request() req, @Body() addProductReviewDTO: AddProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entering addProductReview');
-        return await this.productService.addProductReview(addProductReviewDTO);
+        return await this.productService.addProductReview(req.user.id, addProductReviewDTO);
     }
 
     @ApiOperation({ summary: "update product review" })
@@ -149,12 +150,13 @@ export class ProductController {
     @UseGuards(JwtAuthGuard, RoleGuard)
     @Roles('user')
     @Patch(API_CONSTANTS.PRODUCT.UPDATE_PRODUCT_REVIEW)
+    @UsePipes(new ValidationPipe({ transform: true }))
     @HttpCode(HttpStatus.CREATED)
     @ApiResponse({ status: 201, description: 'Product review updated successfully' })
     @ApiResponse({ status: 404, description: 'Product Not Found' })
-    async updateProductReview(@Param('id') id: string, @Body() updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
+    async updateProductReview(@Request() req, @Param('id') id: string, @Body() updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entering updateProductReview');
-        return await this.productService.updateProductReview(id, updateProductReviewDTO);
+        return await this.productService.updateProductReview(req.user.id, id, updateProductReviewDTO);
     }
 
 
@@ -166,9 +168,9 @@ export class ProductController {
     @HttpCode(HttpStatus.CREATED)
     @ApiResponse({ status: 201, description: 'Product review deleted successfully' })
     @ApiResponse({ status: 404, description: 'Product Not Found' })
-    async deleteProductReview(@Param('id') id: string): Promise<ResponseDTO> {
+    async deleteProductReview(@Request() req, @Param('id') id: string): Promise<ResponseDTO> {
         this.logger.log('Entering updateProductReview');
-        return await this.productService.deleteProductReview(id);
+        return await this.productService.deleteProductReview(req.user.id, id);
     }
 
     @Get(API_CONSTANTS.PRODUCT.SEARCH_PRODUCT)

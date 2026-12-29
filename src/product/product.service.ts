@@ -1,12 +1,12 @@
-import { ApiService } from 'src/global/services/api.service';
-import { v4 as uuidv4 } from 'uuid';
+import { ApiService } from '../global/services/api.service';
+import { randomUUID } from 'crypto';
 
 import { Injectable, Logger } from "@nestjs/common";
 import { AddProductReviewDTO, CreateProductDTO, UpdateProductDTO, UpdateProductReviewDTO } from "./dto/product.dto";
-import { ResponseDTO } from "src/global/interface/api.interface";
+import { ResponseDTO } from "../global/interface/api.interface";
 import { join } from "path";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "fs";
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ProductService {
@@ -133,7 +133,8 @@ export class ProductService {
             if (!existsSync(uploadDir)) {
                 mkdirSync(uploadDir, { recursive: true });
             }
-            const uniqueFileName = `${uuidv4()}-${file.originalname}`;
+            // Extension from the validated type; the client's file name is not trusted.
+            const uniqueFileName = `${randomUUID()}${file.mimetype === 'image/png' ? '.png' : '.jpg'}`;
             const filePath = join(uploadDir, uniqueFileName);
             writeFileSync(filePath, file.buffer);
             this.logger.log('File saved successfully');
@@ -346,17 +347,17 @@ export class ProductService {
         }
     }
 
-    async addProductReview(addProductReview: AddProductReviewDTO): Promise<ResponseDTO> {
+    async addProductReview(userId: string, addProductReview: AddProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entered addProductReview');
         try {
-            const review = await this.prisma.review.findMany({ where: { productId: addProductReview.productId, userId: addProductReview.userId } });
+            const review = await this.prisma.review.findMany({ where: { productId: addProductReview.productId, userId } });
             if (review.length > 0) {
                 return this.apiService.getFailureResponse('You have already reviewed this product');
             }
             await this.prisma.review.create({
                 data: {
                     productId: addProductReview.productId,
-                    userId: addProductReview.userId,
+                    userId,
                     rating: addProductReview.rating,
                     comment: addProductReview.comment
                 }
@@ -368,10 +369,16 @@ export class ProductService {
         }
     }
 
-    async updateProductReview(id: string, updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
+    async updateProductReview(userId: string, id: string, updateProductReviewDTO: UpdateProductReviewDTO): Promise<ResponseDTO> {
         this.logger.log('Entered updateProductReview');
         try {
-            await this.prisma.review.update({ where: { id }, data: updateProductReviewDTO });
+            const { count } = await this.prisma.review.updateMany({
+                where: { id, userId, isDeleted: false },
+                data: { rating: updateProductReviewDTO.rating, comment: updateProductReviewDTO.review },
+            });
+            if (count === 0) {
+                return this.apiService.getNotFoundResponse('Review not found');
+            }
             return this.apiService.getSuccessResponse('Review updated successfully');
         } catch (error) {
             this.logger.error('Error updating product review:', error);
@@ -379,10 +386,13 @@ export class ProductService {
         }
     }
 
-    async deleteProductReview(id: string): Promise<ResponseDTO> {
+    async deleteProductReview(userId: string, id: string): Promise<ResponseDTO> {
         this.logger.log('Entered deleteProductReview');
         try {
-            await this.prisma.review.update({ where: { id }, data: { isDeleted: true } });
+            const { count } = await this.prisma.review.updateMany({ where: { id, userId }, data: { isDeleted: true } });
+            if (count === 0) {
+                return this.apiService.getNotFoundResponse('Review not found');
+            }
             return this.apiService.getSuccessResponse('Review deleted successfully');
         } catch (error) {
             this.logger.error('Error deleting product review:', error);

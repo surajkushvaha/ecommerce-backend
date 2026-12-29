@@ -1,11 +1,8 @@
-import { ApiService } from 'src/global/services/api.service';
-import { v4 as uuidv4 } from 'uuid';
+import { ApiService } from '../global/services/api.service';
 
 import { Injectable, Logger } from "@nestjs/common";
-import { ResponseDTO } from "src/global/interface/api.interface";
-import { join } from "path";
-import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "fs";
-import { PrismaService } from 'src/prisma/prisma.service';
+import { ResponseDTO } from "../global/interface/api.interface";
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class CartService {

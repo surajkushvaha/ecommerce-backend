@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, IsNotEmpty, IsBoolean, isNumber } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsNotEmpty, IsBoolean, IsInt, Min, Max } from 'class-validator';
 export class CreateProductDTO {
     @ApiProperty({ description: 'Name of the product' })
     @IsString()
@@ -120,11 +120,6 @@ export class UpdateProductDTO {
 }
 
 export class AddProductReviewDTO {
-    @ApiProperty({ description: 'User ID' })
-    @IsString()
-    @IsNotEmpty()
-    userId: string;
-
     @ApiProperty({ description: 'Product ID' })
     @IsString()
     @IsNotEmpty()
@@ -136,29 +131,22 @@ export class AddProductReviewDTO {
     comment: string;
 
     @ApiProperty({ description: 'Rating' })
-    @IsNumber()
-    @IsNotEmpty()
+    @IsInt()
+    @Min(1)
+    @Max(5)
     rating: number;
 }
 
 export class UpdateProductReviewDTO {
-    @ApiProperty({ description: 'User ID' })
-    @IsString()
-    @IsNotEmpty()
-    userId: string;
-
-    @ApiProperty({ description: 'Product ID' })
-    @IsString()
-    @IsNotEmpty()
-    productId: string;
-
     @ApiProperty({ description: 'Review' })
     @IsString()
     @IsOptional()
     review: string;
 
     @ApiProperty({ description: 'Rating' })
-    @IsNumber()
+    @IsInt()
+    @Min(1)
+    @Max(5)
     @IsOptional()
     rating: number;
 }

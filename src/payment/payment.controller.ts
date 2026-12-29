@@ -17,11 +17,11 @@ import {
     Logger,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { RoleGuard } from 'src/global/guard/role.guard';
-import { ResponseDTO } from 'src/global/interface/api.interface';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
-import { Roles } from 'src/global/decorators/role.decorator';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { RoleGuard } from '../global/guard/role.guard';
+import { ResponseDTO } from '../global/interface/api.interface';
+import { API_CONSTANTS } from '../global/constants/api.constants';
+import { Roles } from '../global/decorators/role.decorator';
 import { PaymentService } from './payment.service';
 import { CreatePaymentDTO } from './dto/payment.dto';
 
@@ -37,7 +37,7 @@ export class PaymentController {
 
     @ApiOperation({ summary: 'Create a new payment' })
     @ApiBearerAuth()
-    @Roles('user')
+    @Roles('user', 'admin')
     @UseGuards(JwtAuthGuard, RoleGuard)
     @UsePipes(new ValidationPipe({ transform: true }))
     @Post(API_CONSTANTS.PAYMENT.CREATE_PAYMENT)
@@ -45,19 +45,19 @@ export class PaymentController {
     @ApiResponse({ status: 201, description: 'Payment Updated successfully' })
     createPayment(@Body() paymentDto: CreatePaymentDTO, @Request() req): Promise<ResponseDTO> {
         this.logger.log('Entering createPayment');
-        return this.paymentService.createPayment(paymentDto);
+        return this.paymentService.createPayment(req.user, paymentDto);
     }
 
     @ApiOperation({ summary: 'Get all payments by order id' })
     @ApiBearerAuth()
-    @Roles('user')
+    @Roles('user', 'admin')
     @UseGuards(JwtAuthGuard, RoleGuard)
     @UsePipes(new ValidationPipe({ transform: true }))
     @Get(API_CONSTANTS.PAYMENT.GET_PAYMENT_BY_ORDERID)
     @HttpCode(HttpStatus.OK)
     @ApiResponse({ status: 200, description: 'Payment Updated successfully' })
-    getPaymentsByOrderId(@Param('orderId') orderId: string): Promise<ResponseDTO> {
+    getPaymentsByOrderId(@Request() req, @Param('orderId') orderId: string): Promise<ResponseDTO> {
         this.logger.log('Entering getPaymentsByOrderId');
-        return this.paymentService.getPaymentsByOrderId(orderId);
+        return this.paymentService.getPaymentsByOrderId(req.user, orderId);
     }
 }
