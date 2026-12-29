@@ -1,10 +1,10 @@
 import { Controller, Get, Query, Logger, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
-import { ResponseDTO } from 'src/global/interface/api.interface';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { Roles } from 'src/global/decorators/role.decorator';
+import { ResponseDTO } from '../global/interface/api.interface';
+import { API_CONSTANTS } from '../global/constants/api.constants';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { Roles } from '../global/decorators/role.decorator';
 
 @ApiResponse({ status: 400, description: 'Bad Request' })
 @ApiResponse({ status: 401, description: 'Unauthorized' })

@@ -1,24 +1,19 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { OrderStatus } from "@prisma/client";
-import { IsOptional, IsString } from "class-validator";
-
+import { PaymentStatus } from "@prisma/client";
+import { IsEnum, IsNotEmpty, IsOptional, IsString } from "class-validator";
 
 export class CreatePaymentDTO {
-    @ApiProperty({ description: 'Order ID for which the payment is made', required: false })
+    @ApiProperty({ description: 'Order ID for which the payment is made' })
     @IsString()
-    @IsOptional()
+    @IsNotEmpty()
     orderId: string;
 
-    @ApiProperty({ description: 'Amount paid for the order', required: false })
-    amount: number;
-
-    // @ApiProperty({ description: 'Payment method used for the transaction', required: false })
-    // @IsString()
-    // @IsOptional()
-    // paymentMethod?: 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL' | 'COD';
-
-    @ApiProperty({ description: 'Payment status', required: false })
-    @IsString()
+    @ApiProperty({
+        description: 'Payment status. Only admins can set it; payments by users always start as PENDING',
+        enum: PaymentStatus,
+        required: false,
+    })
+    @IsEnum(PaymentStatus)
     @IsOptional()
-    status: "PENDING" | "SUCCESS" | "FAILED";
+    status?: PaymentStatus;
 }

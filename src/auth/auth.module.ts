@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtModule } from '@nestjs/jwt';
-import { PrismaService } from 'src/prisma/prisma.service';
-import { JwtStrategy } from 'src/jwt-strategy/jwt-strategy.service';
-import { ApiService } from 'src/global/services/api.service';
+import { JwtStrategy } from '../jwt-strategy/jwt-strategy.service';
+import { ApiService } from '../global/services/api.service';
 import { MailService } from './../mail.service';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
 import { PassportModule } from '@nestjs/passport';
 import { env } from 'process';
+import type { StringValue } from 'ms';
 
 
 @Module({
@@ -16,10 +16,10 @@ import { env } from 'process';
         PassportModule,
         JwtModule.register({
             secret: env.JWT_SECRET,
-            signOptions: { expiresIn: env.SHORT_EXPIRATION },
+            signOptions: { expiresIn: env.SHORT_EXPIRATION as StringValue },
         }),
     ],
-    providers: [AuthService, JwtStrategy, JwtAuthGuard, PrismaService, ApiService, MailService],
+    providers: [AuthService, JwtStrategy, JwtAuthGuard, ApiService, MailService],
     controllers: [AuthController],
     exports: [AuthService],
 })

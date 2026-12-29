@@ -1,5 +1,5 @@
 import { FileValidator } from '@nestjs/common';
-import * as fileType from 'file-type-mime';
+import { parse } from 'file-type-mime';
 export interface TypeValidatorOptions {
     fileType: string[];
 }
@@ -13,8 +13,11 @@ export class FileTypeValidatorPipe extends FileValidator {
     }
 
     public isValid(file?: Express.Multer.File): boolean {
-        const response = fileType.parse(file.buffer);
-        return this._allowedMimeTypes.includes(response.mime);
+        if (!file) return false;
+        const mime = parse(new Uint8Array(file.buffer).buffer)?.mime;
+        // The declared type must match the real content, because the saved
+        // file's extension is taken from it.
+        return mime === file.mimetype && this._allowedMimeTypes.includes(mime);
     }
 
     public buildErrorMessage(): string {

@@ -1,29 +1,53 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from 'src/prisma/prisma.service';
-import { ApiService } from 'src/global/services/api.service';
-import { ResponseDTO } from "src/global/interface/api.interface";
-import { OrderStatus } from "@prisma/client";
+import { PrismaService } from '../prisma/prisma.service';
+import { ApiService } from '../global/services/api.service';
+import { ResponseDTO } from "../global/interface/api.interface";
+import { OrderStatus, Product, Role, Sale } from "@prisma/client";
 import { CreateUpdateOrderDTO } from "./dto/order.dto";
 @Injectable()
 export class OrderService {
     private readonly logger = new Logger(OrderService.name);
     constructor(private apiService: ApiService, private readonly prisma: PrismaService) { }
 
+    /** Sale price while a sale is running, otherwise the list price. */
+    private currentPrice(product: Product & { sales: Sale | null }): number {
+        const { sales, price } = product;
+        const now = new Date();
+        const onSale = sales?.salePrice > 0
+            && sales.saleDate && sales.saleDate <= now
+            && sales.saleEnd && sales.saleEnd >= now;
+        return onSale ? sales.salePrice : price;
+    }
+
     async createOrder(userId: string, orderData: CreateUpdateOrderDTO): Promise<ResponseDTO> {
         this.logger.log('Entered in createOrder Function');
         try {
+            const products = await this.prisma.product.findMany({
+                where: {
+                    id: { in: orderData.items.map(item => item.productId) },
+                    isDeleted: false,
+                    isHidden: false,
+                },
+                include: { sales: true },
+            });
+            const prices = new Map(products.map(p => [p.id, this.currentPrice(p)]));
+            if (orderData.items.some(item => !prices.has(item.productId))) {
+                return this.apiService.getBadRequestResponse('One or more products are not available');
+            }
+
+            const items = orderData.items.map(item => ({
+                productId: item.productId,
+                quantity: item.quantity,
+                price: prices.get(item.productId),
+            }));
+            const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
             const order = await this.prisma.order.create({
                 data: {
                     userId,
-                    totalAmount: orderData.totalAmount,
-                    status: orderData.status,
-                    orderItems: {
-                        create: orderData.items.map(item => ({
-                            productId: item.productId,
-                            quantity: item.quantity,
-                            price: item.price,
-                        })),
-                    },
+                    totalAmount: Math.round(total * 100) / 100,
+                    status: OrderStatus.PENDING,
+                    orderItems: { create: items },
                 },
             });
 
@@ -69,9 +93,18 @@ export class OrderService {
     }
 
 
-    async updateOrderStatus(orderId: string, status: OrderStatus): Promise<ResponseDTO> {
+    async updateOrderStatus(user: { id: string; role: string }, orderId: string, status: OrderStatus): Promise<ResponseDTO> {
         this.logger.log('Entered in updateOrderStatus Function');
         try {
+            const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+            const isAdmin = user.role === Role.ADMIN;
+            if (!existing || (!isAdmin && existing.userId !== user.id)) {
+                return this.apiService.getNotFoundResponse('Order not found');
+            }
+            if (!isAdmin && (status !== OrderStatus.CANCELED || existing.status !== OrderStatus.PENDING)) {
+                return this.apiService.getBadRequestResponse('You can only cancel an order that is still pending');
+            }
+
             const order = await this.prisma.order.update({
                 where: { id: orderId },
                 data: { status },

@@ -26,7 +26,6 @@ export class RoleGuard implements CanActivate {
         try {
             const decoded: any = this.jwtService.verify(token);
             const user = decoded;
-            console.log(user);
             const hasRole = requiredRoles.some(role => user.role.toLowerCase() == role.toLowerCase() );
             if (!hasRole) {
                 throw new ForbiddenException('You do not have permission to access this resource');
@@ -35,7 +34,7 @@ export class RoleGuard implements CanActivate {
             request.user = user;
             return true;
         } catch (error) {
-            console.error(error);
+            if (error instanceof ForbiddenException) throw error;
             throw new ForbiddenException('Invalid token or failed to verify token');
         }
     }

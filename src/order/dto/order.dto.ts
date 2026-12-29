@@ -1,19 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { OrderStatus } from "@prisma/client";
-import { IsNotEmpty, IsString } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayNotEmpty, IsArray, IsEnum, IsInt, IsNotEmpty, IsString, Min, ValidateNested } from "class-validator";
 
-export class CreateUpdateOrderDTO {
-    @ApiProperty({ description: 'Total amount of the order' })
-    totalAmount: number;
-
-    @ApiProperty({ description: 'Order status' })
-    @IsString()
-    @IsNotEmpty()
-    status: OrderStatus;
-
-    @ApiProperty({ description: 'Order items' })
-    items: CreateUpdateOrderItemDTO[];
-}
 export class CreateUpdateOrderItemDTO {
     @ApiProperty({ description: 'Product ID of the item' })
     @IsString()
@@ -21,16 +10,28 @@ export class CreateUpdateOrderItemDTO {
     productId: string;
 
     @ApiProperty({ description: 'Quantity of the item' })
+    @IsInt()
+    @Min(1)
     quantity: number;
+}
 
-    @ApiProperty({ description: 'Price of the item' })
-    price: number;
+/** Prices, the total and the status are set by the server, never by the client. */
+export class CreateUpdateOrderDTO {
+    @ApiProperty({ description: 'Order items', type: [CreateUpdateOrderItemDTO] })
+    @IsArray()
+    @ArrayNotEmpty()
+    @ValidateNested({ each: true })
+    @Type(() => CreateUpdateOrderItemDTO)
+    items: CreateUpdateOrderItemDTO[];
 }
 
 export class OrderDTO {
     @ApiProperty({ description: 'Order ID' })
+    @IsString()
+    @IsNotEmpty()
     orderId: string;
 
-    @ApiProperty({ description: 'order status' })
+    @ApiProperty({ description: 'order status', enum: OrderStatus })
+    @IsEnum(OrderStatus)
     status: OrderStatus;
 }

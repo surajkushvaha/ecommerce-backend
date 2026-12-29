@@ -49,7 +49,7 @@ export const API_CONSTANTS = {
         BASE: '/order',
         CREATE_ORDER: '/create',
         GET_ALL_ORDERS: '/all',
-        GET_ORDER_BY_ID: '/get-by-id',
+        GET_ORDER_BY_ID: '/get-by-id/:orderId',
         UPDATE_ORDER: '/update-status',
         GET_ORDERS_HISTORY: '/history',
         SEARCH_ORDER: '/search',
@@ -72,6 +72,6 @@ export const API_CONSTANTS = {
     PAYMENT: {
         BASE: '/payment',
         CREATE_PAYMENT: '/create',
-        GET_PAYMENT_BY_ORDERID: '/get-by-orderid',
+        GET_PAYMENT_BY_ORDERID: '/get-by-orderid/:orderId',
     }
 }

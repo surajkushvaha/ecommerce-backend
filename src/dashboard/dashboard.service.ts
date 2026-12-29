@@ -1,7 +1,8 @@
+import { PaymentStatus } from "@prisma/client";
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from 'src/prisma/prisma.service';
-import { ApiService } from 'src/global/services/api.service';
-import { ResponseDTO } from "src/global/interface/api.interface";
+import { PrismaService } from '../prisma/prisma.service';
+import { ApiService } from '../global/services/api.service';
+import { ResponseDTO } from "../global/interface/api.interface";
 
 @Injectable()
 export class DashboardService {
@@ -15,6 +16,7 @@ export class DashboardService {
             const totalOrders = await this.prisma.order.count();
             const totalProducts = await this.prisma.product.count();
             const totalSales = await this.prisma.payment.aggregate({
+                where: { status: PaymentStatus.SUCCESS },
                 _sum: { amount: true },
             });
 
@@ -37,6 +39,7 @@ export class DashboardService {
         try {
             const sales = await this.prisma.payment.findMany({
                 where: {
+                    status: PaymentStatus.SUCCESS,
                     paymentDate: {
                         gte: startTime,
                         lte: endTime,

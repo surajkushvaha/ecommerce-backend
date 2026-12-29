@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { PrismaService } from 'src/prisma/prisma.service';
-import { ApiService } from 'src/global/services/api.service';
-import { MailService } from 'src/mail.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { ApiService } from '../global/services/api.service';
+import { MailService } from '../mail.service';
 import { env } from 'process';
+import type { StringValue } from 'ms';
 import { Cron } from '@nestjs/schedule';
-import { ResponseDTO } from 'src/global/interface/api.interface';
+import { ResponseDTO } from '../global/interface/api.interface';
 import { UserAuth } from './dto/userAuth.dto';
 import { CreateUserDTO } from './dto/create-user.dto';
 import { CheckAvailabilityDTO } from './dto/check-availability.dto';
@@ -21,6 +22,14 @@ export class AuthService {
         private apiService: ApiService,
         private mailService: MailService,
     ) { }
+
+    /**
+     * Reset links are signed with the current password hash mixed in, so a link
+     * stops working once it is used and can never pass as a login token.
+     */
+    private resetSecret(passwordHash: string): string {
+        return `${env.JWT_SECRET}:${passwordHash}`;
+    }
 
     async login(userAuth: UserAuth): Promise<ResponseDTO> {
         this.logger.log('Entered login');
@@ -41,7 +50,7 @@ export class AuthService {
             const payload = { email: userExist.email, id: userExist.id, role: userExist.role };
             const expiration = userAuth.remember ? env.LONG_EXPIRATION : env.SHORT_EXPIRATION;
             return this.apiService.getSuccessResponse('Login Success', [
-                { access_token: this.jwtService.sign(payload, { expiresIn: expiration }) },
+                { access_token: this.jwtService.sign(payload, { expiresIn: expiration as StringValue }) },
             ]);
         } catch (error) {
             this.logger.error(error);
@@ -124,10 +133,10 @@ export class AuthService {
                     country: createUserDTO.country,
                     pincode: createUserDTO.pincode,
                     cart: {
-                        create: true
+                        create: {}
                     }
                 },
-
+                omit: { password: true },
             });
             return this.apiService.getSuccessResponse('User created successfully', user);
         } catch (error) {
@@ -164,7 +173,10 @@ export class AuthService {
             };
             const resetToken = this.jwtService.sign(
                 { userId: userExist.id },
-                { secret: env.JWT_SECRET, expiresIn: env.RESET_PASSWORD_EXPIRATION },
+                {
+                    secret: this.resetSecret(userExist.password),
+                    expiresIn: env.RESET_PASSWORD_EXPIRATION as StringValue,
+                },
             );
             await this.mailService.sendResetPasswordLink(userExist.email, resetToken);
 
@@ -178,18 +190,20 @@ export class AuthService {
     async resetPassword(resetPasswordDTO: ResetPasswordDTO): Promise<ResponseDTO> {
         this.logger.log('Entered resetPassword');
         try {
-            const payload = this.jwtService.verify(resetPasswordDTO.token);
-            const userExist = await this.prisma.user.findUnique({
-                where: { id: payload.userId },
-            });
-
+            const userId = this.jwtService.decode(resetPasswordDTO.token)?.userId;
+            const userExist = userId && await this.prisma.user.findUnique({ where: { id: userId } });
             if (!userExist) {
-                return this.apiService.getNotFoundResponse('User not found');
+                return this.apiService.getBadRequestResponse('Invalid or expired reset link');
+            }
+            try {
+                this.jwtService.verify(resetPasswordDTO.token, { secret: this.resetSecret(userExist.password) });
+            } catch {
+                return this.apiService.getBadRequestResponse('Invalid or expired reset link');
             }
 
             const hashedPassword = this.apiService.encrypt(resetPasswordDTO.newPassword);
             await this.prisma.user.update({
-                where: { id: payload.userId },
+                where: { id: userId },
                 data: { password: hashedPassword },
             });
 
@@ -265,6 +279,7 @@ export class AuthService {
 
                 const orders = await prisma.order.findMany({ where: { userId } });
                 for (const order of orders) {
+                    await prisma.payment.deleteMany({ where: { orderId: order.id } });
                     await prisma.orderItem.deleteMany({ where: { orderId: order.id } });
                 }
                 await prisma.order.deleteMany({ where: { userId } });

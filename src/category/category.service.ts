@@ -1,8 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDTO, UpdateCategoryDTO } from './dto/category.dto';
-import { ResponseDTO } from 'src/global/interface/api.interface';
-import { ApiService } from 'src/global/services/api.service';
+import { ResponseDTO } from '../global/interface/api.interface';
+import { ApiService } from '../global/services/api.service';
 
 @Injectable()
 export class CategoryService {

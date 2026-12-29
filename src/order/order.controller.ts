@@ -20,11 +20,11 @@ import {
     ParseFilePipeBuilder,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody, ApiHeader } from '@nestjs/swagger';
-import { JwtAuthGuard } from 'src/global/guard/jwt-auth.guard';
-import { RoleGuard } from 'src/global/guard/role.guard';
-import { ResponseDTO } from 'src/global/interface/api.interface';
-import { API_CONSTANTS } from 'src/global/constants/api.constants';
-import { Roles } from 'src/global/decorators/role.decorator';
+import { JwtAuthGuard } from '../global/guard/jwt-auth.guard';
+import { RoleGuard } from '../global/guard/role.guard';
+import { ResponseDTO } from '../global/interface/api.interface';
+import { API_CONSTANTS } from '../global/constants/api.constants';
+import { Roles } from '../global/decorators/role.decorator';
 import { CreateUpdateOrderDTO, OrderDTO } from './dto/order.dto';
 import { OrderService } from './order.service';
 import { OrderStatus } from '@prisma/client';
@@ -76,13 +76,13 @@ export class OrderController {
     @ApiOperation({ summary: 'Update order by id give stauts in body  "PENDING" | "COMPLETED" | "CANCELED"' })
     @UseGuards(JwtAuthGuard, RoleGuard)
     @ApiBearerAuth()
-    @Roles('user')
+    @Roles('user', 'admin')
     @ApiHeader({ name: 'Authorization', description: 'Bearer token', required: true })
     @UsePipes(new ValidationPipe({ transform: true }))
     @Patch(API_CONSTANTS.ORDER.UPDATE_ORDER)
-    async updateOrderStatus(@Body() order: OrderDTO): Promise<ResponseDTO> {
+    async updateOrderStatus(@Request() req, @Body() order: OrderDTO): Promise<ResponseDTO> {
         this.logger.log('Entering updateOrderStatus');
-        return await this.orderService.updateOrderStatus(order.orderId, order.status);
+        return await this.orderService.updateOrderStatus(req.user, order.orderId, order.status);
     }
 
     @ApiOperation({ summary: 'Get order history For User' })
@@ -111,6 +111,7 @@ export class OrderController {
     @ApiOperation({ summary: 'Search Orders' })
     @UseGuards(JwtAuthGuard, RoleGuard)
     @ApiBearerAuth()
+    @Roles('admin')
     @ApiHeader({ name: 'Authorization', description: 'Bearer token', required: true })
     @Get(API_CONSTANTS.ORDER.SEARCH_ORDER)
     async searchOrders(@Query('search') search: string): Promise<ResponseDTO> {
